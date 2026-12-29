@@ -83,3 +83,27 @@ using one compiler. Use `ios` on macOS to check UIKit. Both versions
 must generate the same public component description, including the native
 registration. This measures warm source compilation with a new program
 each time. It does not measure renderer behavior.
+
+## Lucent 2.0 measurements
+
+[Raw samples](experiments/lucent-2) compare against `2fac459` on a shared
+Linux host. Other builds ran during sampling. The numbers describe these
+runs only. Use `compile.json`, `editor.json`, `native.json`, `requests.json`
+and `rating.json` for the final paired comparisons. The latter three ran
+on CPU 6. Rating used Android API 37.0 revision 2.
+
+The other files retain earlier runs. The two `-pair` files came from a
+working tree with uncommitted changes and are exploratory. The
+`native-threshold64` run used an earlier threshold. The `-repeat` files
+show run-to-run variation. For example, the shared Rating source compiled
+more slowly in one run and faster in the other.
+
+The manifests record local commit IDs. GitHub commits with the same
+source trees are listed below. The benchmark drivers run from the
+candidate checkout.
+
+| Local revision | Pull request revision                                                                         | Measurements                                                      |
+| -------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `47838e9`      | [7c587b3](https://github.com/Fausto95/lucent/commit/7c587b39d8702d7e926ea754d9547d2488fe85b5) | Compiler, editor, initial native threshold and first requests run |
+| `60b4c50`      | [bd8754a](https://github.com/Fausto95/lucent/commit/bd8754ac16aefc25f9fe9c0408cb6241a851aaa6) | Additional native and Rating runs                                 |
+| `eb90ed9`      | [2a5bcac](https://github.com/Fausto95/lucent/commit/2a5bcacc653e88ca3cc037b2692ddf96c20181ef) | Native, requests and Rating                                       |

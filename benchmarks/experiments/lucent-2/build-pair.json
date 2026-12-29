@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "manifest": {
+    "id": "host-2026-12-29T05-27-06-846Z-a4fc1e7f",
+    "createdAt": "2026-12-29T05:27:06.846Z",
+    "git": {
+      "sha": "a4fc1e7fac513120c1535ca5872f45bcd6a572bf",
+      "dirty": true
+    },
+    "host": {
+      "platform": "linux",
+      "arch": "x64",
+      "cpu": "AMD EPYC 9V74 80-Core Processor",
+      "cpus": 9,
+      "memoryGb": 10,
+      "node": "v24.24.0"
+    },
+    "toolchain": {
+      "typescript": "5.9.3"
+    },
+    "notes": [
+      "baseline {\"sha\":\"2fac459d52b3f9193464a79aadf06604afe2e27f\",\"dirty\":false}",
+      "122 modules, fixture f07efc0edb0f36a16c182b05e63b73430dddc1972e356d430c5e4a36caf8c405",
+      "Same unsaved edits, alternating order. First call excludes import. Timed entry point: compile"
+    ]
+  },
+  "results": [
+    {
+      "manifestId": "host-2026-12-29T05-27-06-846Z-a4fc1e7f",
+      "scenario": "compile/first",
+      "implementation": "baseline",
+      "metric": "build",
+      "unit": "ms",
+      "outputVerified": true,
+      "samples": [7713.099896000001],
+      "median": 7713.099896000001,
+      "min": 7713.099896000001,
+      "max": 7713.099896000001
+    },
+    {
+      "manifestId": "host-2026-12-29T05-27-06-846Z-a4fc1e7f",
+      "scenario": "compile/edit",
+      "implementation": "baseline",
+      "metric": "build",
+      "unit": "ms",
+      "outputVerified": true,
+      "samples": [
+        5300.6543649999985, 4156.479425000001, 5144.264485, 4970.745146000001, 3630.3373859999992,
+        3225.9240139999965, 3288.6488529999915, 3068.8101739999984, 3885.3688660000043,
+        5130.946344000011, 3601.1446209999995, 3941.7392770000006, 3722.8903350000037,
+        4730.543951000014, 5461.306102000002, 5302.845720999991, 5464.402986000001,
+        5708.735711000016, 4261.401140000002, 3237.4044159999758
+      ],
+      "median": 4208.940282500002,
+      "min": 3068.8101739999984,
+      "max": 5708.735711000016,
+      "p95": 5464.402986000001
+    },
+    {
+      "manifestId": "host-2026-12-29T05-27-06-846Z-a4fc1e7f",
+      "scenario": "compile/first",
+      "implementation": "candidate",
+      "metric": "build",
+      "unit": "ms",
+      "outputVerified": true,
+      "samples": [6810.401018999999],
+      "median": 6810.401018999999,
+      "min": 6810.401018999999,
+      "max": 6810.401018999999
+    },
+    {
+      "manifestId": "host-2026-12-29T05-27-06-846Z-a4fc1e7f",
+      "scenario": "compile/edit",
+      "implementation": "candidate",
+      "metric": "build",
+      "unit": "ms",
+      "outputVerified": true,
+      "samples": [
+        4737.164934, 6214.584909999998, 3965.541824, 3926.0590159999992, 3525.962367,
+        3111.4506110000075, 3352.168221, 3535.304728999996, 3633.2750289999967, 4969.1712160000025,
+        4286.792868000004, 4195.394274999999, 3663.3044720000034, 5287.903621000005,
+        4216.328425000014, 5844.285314000008, 5615.369807999989, 5973.936889999983,
+        4384.809848000004, 4350.722723999992
+      ],
+      "median": 4251.560646500009,
+      "min": 3111.4506110000075,
+      "max": 6214.584909999998,
+      "p95": 5973.936889999983
+    }
+  ]
+}
