@@ -62,6 +62,7 @@ export interface LucentModule {
 }
 
 export interface LucentProgram {
+  session?: { session: CompileSession; key: string };
   program: ts.Program;
   platform?: Platform;
   checker: ts.TypeChecker;
@@ -388,6 +389,8 @@ export function declarationCacheSize(): number {
  * starts from nothing but the process's declaration cache.
  */
 export class CompileSession {
+  /** Modules whose function emission was reused on the last emit of each target. */
+  readonly replayed = new Map<string, string[]>();
   /** Per-target semantic caches. Never share a builder between different SDK programs. */
   readonly builders = new Map<string, ts.SemanticDiagnosticsBuilderProgram>();
   /** Each target's last program (host, ios, android, or the one program of a project without platforms). */
@@ -729,6 +732,7 @@ export function createLucentProgram(
     platform,
     checker,
     modules,
+    ...(session ? { session } : {}),
     diagnostics,
     ...(extra.appExtension !== undefined ? { appExtension: extra.appExtension } : {}),
   };

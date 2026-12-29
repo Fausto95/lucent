@@ -261,3 +261,36 @@ export function sum(n: number): number { const p = pair(n); return p.first + p.s
     ]);
   });
 });
+
+it("replays closed modules, invalidating transitive consumers of a body-only edit", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "replay-"));
+  const session = new CompileSession();
+  const sources = {
+    a,
+    b,
+    c,
+    d: 'import { quad } from "./b.lucent"; export function f(x:number):number { return quad(x); }',
+    other: a,
+  };
+  const run = (expected: string[]) => {
+    const files = Object.entries(sources).map(([name, body]) => {
+      const file = path.join(dir, name + ".lucent.ts");
+      fs.writeFileSync(file, body);
+      return file;
+    });
+    const incremental = compile(files, { session });
+    expect(incremental.diagnostics).toEqual([]);
+    expect(incremental).toEqual(compile(files));
+    expect([...session.replayed.values()].flat().sort()).toEqual(expected);
+  };
+  try {
+    run([]);
+    run(["a", "b", "d", "other"]);
+    sources.a = a.replace("* 2", "* 3");
+    run(["other"]);
+    sources.b = b.replace("twice(twice(n))", "twice(n)");
+    run(["a", "other"]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

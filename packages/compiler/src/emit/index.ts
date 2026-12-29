@@ -1,3 +1,4 @@
+import { replay } from "./replay.ts";
 import { cpp, ts as js } from "@lucent-lang/codegen";
 import path from "node:path";
 import ts from "typescript";
@@ -317,9 +318,10 @@ export function emitProgram(
     if (factory) ctx.nativeUnit(m).add(`os class ${info.id}`, factory);
   }
 
+  const reuse = replay(lp, imports, moduleDecls, moduleDefs);
   // Platform modules' declarations alias their implementations: emit each once.
   for (const g of new Set(ctx.globals.values())) {
-    if (g.kind === "function")
+    if (g.kind === "function" && !reuse.hits.has(g.module))
       ctx.guard(() =>
         emitFunction(
           ctx,
@@ -331,6 +333,8 @@ export function emitProgram(
         ),
       );
   }
+
+  reuse.finish(!ctx.diagnostics.length && !ctx.warnings.length && !lp.diagnostics.length);
 
   // Components' setups (setups.ts): each module's, on a platform target.
   const planned = lp.platform

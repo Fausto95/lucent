@@ -88,24 +88,40 @@ async function measure({ root, app, files, editor }: Fixture) {
 async function compare() {
   const [base, count = "10", out, mode = "compile"] = process.argv.slice(2);
   const rounds = Number(count);
-  assert.ok(mode === "editor" || mode === "compile");
+  assert.ok(mode === "editor" || mode === "compile" || mode === "scalar");
   const editor = mode === "editor";
   if (!base || !out || !Number.isSafeInteger(rounds) || rounds < 2)
     throw new Error(
-      "Usage: node scripts/bench-session.ts <baseline-worktree> <rounds >= 2> <output.json> [compile|editor]",
+      "Usage: node scripts/bench-session.ts <baseline-worktree> <rounds >= 2> <output.json> [compile|editor|scalar]",
     );
   const roots = [path.resolve(base), path.resolve(import.meta.dirname, "..")];
   const app = fs.mkdtempSync(path.join(os.tmpdir(), "lucent-pair-"));
   const workers: Worker[] = [];
   try {
     const dir = path.join(roots[0]!, "packages/compiler/test/e2e/cases");
-    const names = fs
-      .readdirSync(dir)
-      .filter((f) => f.endsWith(".lucent.ts"))
-      .sort();
+    const names =
+      mode === "scalar"
+        ? ["basics.lucent.ts", ...Array.from({ length: 96 }, (_, i) => "calc" + i + ".lucent.ts")]
+        : fs
+            .readdirSync(dir)
+            .filter((f) => f.endsWith(".lucent.ts"))
+            .sort();
     const files = names.map((name) => {
       const file = path.join(app, name);
-      fs.copyFileSync(path.join(dir, name), file);
+      if (mode === "scalar" && name !== "basics.lucent.ts") {
+        fs.writeFileSync(
+          file,
+          Array.from(
+            { length: 8 },
+            (_, j) =>
+              "export function f" +
+              j +
+              "(x:number,y:number):number { const z=x*y+" +
+              j +
+              "; return z>0 ? z*x : z-y; }",
+          ).join("\n"),
+        );
+      } else fs.copyFileSync(path.join(dir, name), file);
       return file;
     });
     const fixture = hash(
