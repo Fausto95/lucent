@@ -113,6 +113,16 @@ describe("lucent doctor", () => {
     expect(c.fix).toMatch(/Android Studio.*ANDROID_HOME/);
   });
 
+  it("points an empty SDK at the bare template's published platform package", () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "lucent-home-"));
+    const probe = machine(home);
+    const platforms = path.join(home, "Library/Android/sdk/platforms");
+    fs.rmdirSync(path.join(platforms, "android-36"));
+    expect(find(diagnose(app(), probe), "android-sdk").fix).toContain("platforms;android-37.0");
+    fs.mkdirSync(path.join(platforms, "android-37.0"));
+    expect(find(diagnose(app(), probe), "android-sdk").detail).toContain("android-37.0");
+  });
+
   it("finds the Android SDK where Android Studio installs it on Windows", () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "lucent-home-"));
     const local = path.join(home, "AppData", "Local");

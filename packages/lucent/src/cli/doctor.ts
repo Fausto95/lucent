@@ -353,7 +353,7 @@ function android(probe: Probe): Check[] {
         "android-sdk",
         "Android SDK",
         `no platform installed at ${sdk}`,
-        "install one with Android Studio's SDK Manager, or: sdkmanager 'platforms;android-37'",
+        "install one with Android Studio's SDK Manager, or: sdkmanager 'platforms;android-37.0'",
       );
   const envSet = probe.env.ANDROID_HOME || probe.env.ANDROID_SDK_ROOT;
   const ndks = fs.existsSync(path.join(sdk, "ndk"))
