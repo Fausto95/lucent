@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { compile, sdkAvailable } from "../packages/compiler/src/index.ts";
+import type { ComponentDescription } from "../packages/compiler/src/ui/contract.ts";
 import {
   benchmarkResult,
   hostManifest,
@@ -40,7 +41,7 @@ const manifest = hostManifest(
   },
 );
 for (let i = -3; i < 20; i++) {
-  const surfaces = [];
+  const surfaces: Omit<ComponentDescription, "platforms" | "source">[] = [];
   for (const side of i % 2 ? [1, 0] : [0, 1]) {
     const v = variants[side]!;
     const start = performance.now();
@@ -48,7 +49,7 @@ for (let i = -3; i < 20; i++) {
     const ms = performance.now() - start;
     assert.equal(result.ok, true, JSON.stringify(result.diagnostics));
     assert.equal(result.components?.length, 1);
-    const { platforms, source, ...surface } = result.components![0]!;
+    const { platforms, source: _source, ...surface } = result.components![0]!;
     assert.ok(platforms[platform]);
     assert.equal(surface.export, "Rating");
     surfaces.push(surface);

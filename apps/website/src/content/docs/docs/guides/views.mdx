@@ -66,7 +66,7 @@ Experimental: views are in preview and change without notice. Read [the limits](
 
    App.tsx imports the component from `lucent:views/greeting`. `lucent build` writes its React type to `.lucent/native/types/views/greeting.d.ts`, which the `lucent:*` path in `tsconfig.json` resolves, and Metro bundles the module in its place.
 
-   To generate a single file, run `npx lucent new view Counter --shared`. In `src/counter.lucent.tsx` both platforms share a signal and the commands `increment`, `reset` and `value`. 
+   To generate a single file, run `npx lucent new view Counter --shared`. In `src/counter.lucent.tsx` both platforms share a signal and the commands `increment`, `reset` and `value`.
 
    Import `Counter` from `lucent:views/counter` and pass a `title` prop.
 
