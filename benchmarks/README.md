@@ -150,3 +150,22 @@ node scripts/bench-peaks.ts /tmp/lucent-runtime-test_objs /tmp/peaks.json
 These exploratory runs used working trees with pending changes. The
 mixed corpus, Rating and observer results above describe earlier revisions
 of this PR. No device performance claim follows from these host timings.
+
+### Mixed-project verification after integration
+
+Both runs use the implementation at
+[f9251e7](https://github.com/Fausto95/lucent/commit/f9251e747d45f5e4d39095f3d9b9bb25d8153f98)
+(local tree at `e584b7c`) against `2fac459`. On each of 20 alternating
+edits to the 122-module fixture, the two compilers agreed on all 529
+generated files and the other compared outputs. The second run overlapped
+a short CLI test and an edit to the CLI output test fixture. It had no
+concurrent native builds. CPU affinity does not reserve a CPU.
+
+| Run                                                              | Baseline median | Candidate median | Baseline p95 | Candidate p95 |
+| ---------------------------------------------------------------- | --------------: | ---------------: | -----------: | ------------: |
+| [Concurrent native builds](experiments/lucent-2/mixed.json)      |        9,512 ms |        10,424 ms |    23,845 ms |     28,462 ms |
+| [Both processes on CPU 6](experiments/lucent-2/mixed-quiet.json) |        7,700 ms |         7,626 ms |    10,492 ms |     10,552 ms |
+
+The full compiler showed no consistent improvement on this corpus. Run
+`node scripts/bench-session.ts ../before 20 /tmp/mixed.json compile` and
+repeat with `taskset -c 6` on a Linux host with CPU 6 available.
