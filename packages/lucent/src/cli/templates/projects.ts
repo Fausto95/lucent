@@ -25,15 +25,12 @@ export const PROJECT_TEMPLATE_SUMMARIES: Record<ProjectTemplate, string> = {
 };
 
 /**
- * The versions the templates pin: the newest stable releases of the window
- * (decisions 0074, 0079 and 0127), as React Native 0.88's template and Expo
- * SDK 58 pair them. The example apps stay on the prerelease lane.
+ * Bare apps follow the stable community template. Expo pins its own React Native.
  */
 const VERSIONS = {
   react: "19.3.0",
-  reactNative: "0.88.0",
-  rnTooling: "0.88.0",
-  rnCli: "20.2.0",
+  reactNative: "0.89.1",
+  rnCli: "21.1.2",
   expo: "~58.0.12",
   expoReactNative: "0.88.0",
   expoDevClient: "~58.0.13",
@@ -213,15 +210,14 @@ export function projectFiles(
           "@babel/runtime": "^7.25.0",
           "@lucent-lang/lucent": lucentRange(),
           "@react-native-community/cli": VERSIONS.rnCli,
-          "@react-native-community/cli-platform-android": VERSIONS.rnCli,
-          "@react-native-community/cli-platform-ios": VERSIONS.rnCli,
-          "@react-native/babel-preset": VERSIONS.rnTooling,
-          "@react-native/metro-config": VERSIONS.rnTooling,
-          "@react-native/typescript-config": VERSIONS.rnTooling,
+          "@react-native/community-cli-plugin": VERSIONS.reactNative,
+          "@react-native/babel-preset": VERSIONS.reactNative,
+          "@react-native/metro-config": VERSIONS.reactNative,
+          "@react-native/typescript-config": VERSIONS.reactNative,
           "@types/react": VERSIONS.typesReact,
           typescript: VERSIONS.typescript,
         },
-        engines: { node: ">=22.12" },
+        engines: { node: "^22.13.0 || ^24.3.0 || >=26.0.0" },
       }),
     );
     files.set(

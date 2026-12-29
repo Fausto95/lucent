@@ -243,26 +243,26 @@ describe("lucent doctor", () => {
         "react-native",
       );
 
-    // The window: 0.86 is Expo SDK 57's (decisions 0079 and 0127).
-    for (const v of ["0.86.3", "0.87.1", "0.88.0"])
+    // The window: 0.86 is Expo SDK 57's.
+    for (const v of ["0.86.3", "0.87.1", "0.88.0", "0.89.1"])
       expect(with_(v)).toMatchObject({
         status: "ok",
         detail: `${v}, a stable release Lucent supports`,
       });
     // A candidate of a release in the window is that release's.
     expect(with_("0.88.0-rc.4")).toMatchObject({ status: "ok" });
-    expect(with_("0.89.0-rc.1")).toMatchObject({
+    expect(with_("0.90.0-rc.1")).toMatchObject({
       status: "ok",
-      detail: "0.89.0-rc.1, on Lucent's prerelease lane",
+      detail: "0.90.0-rc.1, on Lucent's prerelease lane",
     });
     expect(with_("0.85.3")).toMatchObject({
       status: "fail",
-      detail: "0.85.3; Lucent supports 0.86 to 0.88, and 0.89 on its prerelease lane",
-      fix: "upgrade react-native to 0.88",
+      detail: "0.85.3; Lucent supports 0.86 to 0.89, and 0.90 on its prerelease lane",
+      fix: "upgrade react-native to 0.89",
     });
-    expect(with_("0.90.0")).toMatchObject({
+    expect(with_("0.91.0")).toMatchObject({
       status: "warn",
-      fix: "use react-native 0.88, or a Lucent release that supports 0.90",
+      fix: "use react-native 0.89, or a Lucent release that supports 0.91",
     });
   });
 

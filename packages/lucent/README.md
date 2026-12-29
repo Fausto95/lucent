@@ -52,10 +52,11 @@ export async function hasStringAsync(): Promise<boolean> {
 
 ## Install
 
-You need React Native 0.86 to 0.88, or Expo SDK 57 or 58 in a development
-build, and Node 22.12 or later. React Native 0.89's release candidates and
-the Expo SDK 59 preview, once published, work too, on Lucent's prerelease
-lane. iOS builds need macOS; Linux builds Android only.
+Use React Native 0.86–0.89 with the New Architecture or an Expo SDK 57–58
+development build. The bare template pins React Native 0.89.1. Use Node
+22.13+ on 22.x, 24.3+ on 24.x, or 26+ with that template.
+iOS requires macOS and Xcode. On Linux, only Android is built and checked.
+See [compatibility](https://lucent-lang.dev/docs/api/compatibility/).
 
 ```sh
 npm i -D @lucent-lang/lucent

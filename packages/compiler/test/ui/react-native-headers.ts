@@ -276,11 +276,24 @@ export function hostToolchains(release: AssembledRelease): {
   android?: Toolchain;
 } {
   const reactCommon = path.join(release.reactNative, "ReactCommon");
+  // Since 0.89, many modules contribute a public React/ directory.
+  // Gradle merges those directories and CocoaPods exposes the same umbrella
+  // headers. Give clang each parent, even for an existing cached release.
+  const gradle = fs.readFileSync(
+    path.join(release.reactNative, "ReactAndroid/build.gradle.kts"),
+    "utf8",
+  );
+  const umbrellas = new Set<string>();
+  for (const [, from] of gradle.matchAll(/Pair\(\s*"([^"]+\/React\/?)"\s*,\s*"React\/?"/g)) {
+    umbrellas.add(path.resolve(release.reactNative, "ReactAndroid", from!, ".."));
+  }
+  const headers = [...umbrellas].flatMap((dir) => ["-isystem", dir]);
   const cxx: Toolchain = {
     command: "clang++",
     args: [
       ...common({ view: "cxx", graphics: "cxx" }, reactCommon),
       ...FOLLY_HOST,
+      ...headers,
       "-isystem",
       path.join(reactCommon, "react/nativemodule/core"),
       "-isystem",
@@ -302,6 +315,7 @@ export function hostToolchains(release: AssembledRelease): {
       "format",
       "-DRN_SERIALIZABLE_STATE=1",
       ...FOLLY_ANDROID,
+      ...headers,
       ...[release.ndk, release.jni, path.join(release.jni, "linux"), ...release.prefab].flatMap(
         (dir) => ["-isystem", dir],
       ),

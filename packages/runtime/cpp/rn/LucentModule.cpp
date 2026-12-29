@@ -9,7 +9,9 @@
 
 #include <string>
 
-#if __has_include(<cxxreact/ReactNativeVersion.h>)
+#if __has_include(<React/Utils.h>)
+#include <React/Utils.h>
+#elif __has_include(<cxxreact/ReactNativeVersion.h>)
 #include <cxxreact/ReactNativeVersion.h>
 #endif
 
