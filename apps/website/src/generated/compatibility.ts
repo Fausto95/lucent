@@ -6,9 +6,10 @@ export const requirements = {
     "window": [
       "0.86",
       "0.87",
-      "0.88"
+      "0.88",
+      "0.89"
     ],
-    "prerelease": "0.89"
+    "prerelease": "0.90"
   },
   "expoSdk": {
     "window": [

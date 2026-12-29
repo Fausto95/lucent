@@ -9,7 +9,7 @@
  *
  * --check fails when a kernel's speedup is below its minimum in
  * scripts/bench-budgets.json (the performance budget CI enforces). Budgets
- * compare the best round; every round's time is kept as a sample, JS and
+ * compare medians; every round's time is kept as a sample, JS and
  * Lucent rounds interleaved so that drift affects both alike.
  *
  * --json <file> writes the results as data (packages/lucent/src/cli/
@@ -195,10 +195,17 @@ var ROUNDS = 11;
 function rounds(fs, n) {
   var samples = fs.map(function () { return []; });
   for (var r = 0; r < ROUNDS; r++)
-    for (var i = 0; i < fs.length; i++) samples[i].push(round(fs[i], n));
+    for (var i = 0; i < fs.length; i++) {
+      var index = (i + r) % fs.length;
+      samples[index].push(round(fs[index], n));
+    }
   return samples;
 }
-function min(xs) { return Math.min.apply(null, xs); }
+function median(xs) {
+  var sorted = xs.slice().sort(function(a,b) { return a-b; });
+  var mid = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
 
 // Single calls, each timed alone with __now, beside the clock's own cost
 // (an empty function timed the same way).
@@ -226,10 +233,23 @@ var boundaryCases = {
   floorChatty1000: function () { var f = __floor, s = 0; for (var i = 0; i < 1000; i++) s = f.add(s, i); return s; },
   floorStrings1000: function () { var f = __floor, s = ""; for (var i = 0; i < 1000; i++) s = f.concat("hello ", "world"); return s; },
 };
-for (var name in boundaryCases) {
-  var us = rounds([boundaryCases[name]])[0].map(function (ms) { return ms * 1000; });
-  print(JSON.stringify({ boundary: name, us: min(us), samples: us }));
+var expected = { chatty1000:499500, structsIn1000:1000000, structsOut1000:1000, numbersIn1000:499500,
+  strings1000:"hello world", floorChatty1000:499500, floorStrings1000:"hello world" };
+var names = Object.keys(boundaryCases);
+function verify() {
+  var made = b.makePoints(1000);
+  for (var i=0;i<points.length;i++)
+    if (made[i].x !== points[i].x || made[i].y !== points[i].y) throw new Error("point mismatch "+i);
+  for (var i=0;i<names.length;i++)
+    if (boundaryCases[names[i]]() !== expected[names[i]]) throw new Error("wrong result for "+names[i]);
 }
+verify();
+var crossings = rounds(names.map(function (key) { return boundaryCases[key]; }));
+verify();
+names.forEach(function (name, i) {
+  var us = crossings[i].map(function (ms) { return ms * 1000; });
+  print(JSON.stringify({ boundary: name, us: median(us), samples: us }));
+});
 var single = {
   clock: function () {},
   lucentAdd: function () { return b.add(1, 2); },
@@ -241,7 +261,7 @@ for (var name in sizes) {
   var n = Math.max(1, Math.round(sizes[name] * scale));
   var same = jsKernels[name](n) === native[name](n);
   var both = rounds([jsKernels[name], native[name]], n);
-  print(JSON.stringify({ name: name, n: n, js: min(both[0]), native: min(both[1]), jsSamples: both[0], nativeSamples: both[1], same: same }));
+  print(JSON.stringify({ name: name, n: n, js: median(both[0]), native: median(both[1]), jsSamples: both[0], nativeSamples: both[1], same: same }));
 }
 `,
 );
@@ -385,7 +405,7 @@ if (jsonFile) {
           implementation: floor ? "cxx-host-function" : "lucent",
           metric: "throughput",
           unit: "µs/run",
-          outputVerified: false,
+          outputVerified: true,
         },
         c.samples,
       ),

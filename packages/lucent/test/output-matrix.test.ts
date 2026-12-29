@@ -28,6 +28,8 @@ const RUNS: Record<
 > = {
   build: { args: ["--platforms", "host"] },
   check: { args: [] },
+  inspect: { args: ["--platforms", "host"] },
+  preview: { args: ["src/a.lucent.ts", "one", "[]"] },
   dev: { args: [], plain: false },
   doctor: { args: [] },
   init: { args: ["--yes"], plain: false },

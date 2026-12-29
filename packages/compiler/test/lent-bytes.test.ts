@@ -204,7 +204,7 @@ export function optional(bytes?: Uint8Array): number {
       aliasStored: "fromJs",
       returned: "fromJs",
       captured: "fromJs",
-      passed: "fromJs",
+      passed: "borrow",
       inObject: "fromJs",
       reassigned: "fromJs",
       later: "fromJs",
@@ -251,4 +251,21 @@ export function set(key: string, value: Uint8Array): number {
     },
     300_000,
   );
+});
+
+it("checks each helper argument, aliases, recursive calls and escapes", () => {
+  expect(
+    conversions(`
+let held: Uint8Array = new Uint8Array(0);
+function inspect(b: Uint8Array): number { return b[0] ?? 0; }
+function nested(n: number, b: Uint8Array): number { const tail = b.subarray(n); return inspect(tail); }
+function mutate(a: Uint8Array, b: Uint8Array): number { b[0] = 3; return a.length; }
+function save(b: Uint8Array): number { held = b; return 0; }
+function loop(b: Uint8Array): number { return b.length ? loop(b.subarray(1)) : 0; }
+export function good(a: Uint8Array): number { return nested(1,a); }
+export function bad(a: Uint8Array): number { return mutate(a,a); }
+export function escape(a: Uint8Array): number { return save(a); }
+export function cycle(a: Uint8Array): number { return loop(a); }
+`),
+  ).toEqual({ good: "borrow", bad: "fromJs", escape: "fromJs", cycle: "fromJs" });
 });

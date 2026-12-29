@@ -1,3 +1,4 @@
+import { currentCompile } from "../compile-context.ts";
 import { cpp } from "@lucent-lang/codegen";
 import { actorName } from "./actors.ts";
 import ts from "typescript";
@@ -961,6 +962,25 @@ export class BindingsEmitter {
           ? f.type.ret.inner
           : f.type.ret
         : f.type.ret;
+      const lent =
+        f.async || f.decl.asteriskToken ? new Set<number>() : this.lentParams(f.decl, f.params);
+      currentCompile()?.inspect?.({
+        module: m.module.name,
+        name,
+        file: m.module.file,
+        target: this.ctx.platform ?? "shared",
+        line: f.decl.getSourceFile().getLineAndCharacterOfPosition(f.decl.getStart()).line + 1,
+        async: f.async,
+        parameters: f.params.map((p, i) => ({
+          name: f.decl.parameters[i]!.name.getText(),
+          type: p.cppType.k,
+          conversion: lent.has(i)
+            ? "borrow"
+            : ["bytes", "typed", "arrayBuffer"].includes(p.cppType.k)
+              ? "copy"
+              : "convert",
+        })),
+      });
       const call = this.callBody(
         name,
         f.decl,
@@ -970,7 +990,7 @@ export class BindingsEmitter {
         cpp.id(`${ns}::${cppIdent(name)}`),
         undefined,
         [],
-        f.async || f.decl.asteriskToken ? new Set() : this.lentParams(f.decl, f.params),
+        lent,
       );
       body.push(
         cpp.exprStmt(

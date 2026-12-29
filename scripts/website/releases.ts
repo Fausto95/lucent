@@ -58,8 +58,7 @@ const BLOB = "https://github.com/Fausto95/lucent/blob/main";
 
 /**
  * docs/limitations.md's groups users meet (its `## ` sections). Relative
- * links point at the repository on GitHub, where the tasks are: the page
- * is on the website.
+ * links to the roadmap point to the source on GitHub.
  */
 export function knownLimitations(limitations: string): { title: string; items: string[] }[] {
   const groups = limitations.split(/^## /m).slice(1);
@@ -69,9 +68,7 @@ export function knownLimitations(limitations: string): { title: string; items: s
     return {
       title,
       items: items(group.split("\n").slice(1)).map((item) =>
-        item
-          .replace(/\]\(tasks\.md#([\w-]+)\)/g, `](${BLOB}/docs/tasks.md#$1)`)
-          .replace(/\]\(\.\.\/ROADMAP\.md#([\w-]+)\)/g, `](${BLOB}/ROADMAP.md#$1)`),
+        item.replace(/\]\(\.\.\/ROADMAP\.md#([\w-]+)\)/g, `](${BLOB}/ROADMAP.md#$1)`),
       ),
     };
   });

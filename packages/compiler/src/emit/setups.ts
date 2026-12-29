@@ -857,6 +857,11 @@ export function mountUnit(
       cpp.exprStmt(cpp.assign(at("handlers"), cpp.dot(cpp.id("props"), "handlers"))),
       cpp.varDecl(cpp.type("std::weak_ptr", MOUNT_STATE), "weak", state),
       ...routes,
+      cpp.varDecl(
+        cpp.type("lucent::ViewWork"),
+        "mountWork",
+        cpp.construct(cpp.type("lucent::ViewWork"), [at("scope")]),
+      ),
       // A prop that does not convert (a required one missing) fails the setup, as it would throw there.
       {
         k: "try",
@@ -1085,6 +1090,7 @@ export function mountUnit(
     decls: [
       cpp.include(`${c.registration}.h`),
       cpp.include("LucentViewValues.h"),
+      cpp.include("lucent/execution.h"),
       cpp.include(`../${s.module.ns}.h`),
       // The types the mount spells that its module's header does not bring.
       ...types(decls),
@@ -1126,7 +1132,14 @@ function commandFn(
             cpp.ifStmt(at("disposed"), [cpp.ret()]),
             {
               k: "try",
-              body: [cpp.exprStmt(call)],
+              body: [
+                cpp.varDecl(
+                  cpp.type("lucent::ViewWork"),
+                  "mountWork",
+                  cpp.construct(cpp.type("lucent::ViewWork"), [at("scope")]),
+                ),
+                cpp.exprStmt(call),
+              ],
               catches: [{ body: [view(current, `command ${command.name}`)] }],
             },
           ]
@@ -1235,6 +1248,22 @@ function commandFn(
       ? [
           cpp.varDecl(cpp.auto, "promise", call),
           cpp.varDecl(cpp.type("std::weak_ptr", cpp.type("MountState")), "weak", state),
+          cpp.ifStmt(cpp.binary(cpp.id("owner"), "!=", at("scope")), [
+            cpp.exprStmt(
+              cpp.call(cpp.arrow(cpp.id("owner"), "onDispose"), [
+                cpp.lambda(
+                  ["weak", "request"],
+                  [],
+                  [
+                    lockState,
+                    cpp.ifStmt(cpp.and(state, cpp.not(at("disposed"))), [
+                      cpp.exprStmt(cpp.call(cpp.dot(at("requests"), "erase"), [request])),
+                    ]),
+                  ],
+                ),
+              ]),
+            ),
+          ]),
           // The continuation runs in a later microtask, once the answer is owed; a throw before keeps `respond`.
           cpp.exprStmt(
             cpp.call(cpp.dot(cpp.id("promise"), "onSettled"), [
@@ -1257,7 +1286,20 @@ function commandFn(
       cpp.ifStmt(at("disposed"), [failure(respond, cpp.str("the view is gone")), cpp.ret()]),
       {
         k: "try",
-        body: settle,
+        body: [
+          cpp.varDecl(
+            cpp.auto,
+            "owner",
+            cpp.call("lucent::beginViewRequest", [request, at("scope")]),
+          ),
+          cpp.ifStmt(cpp.not(cpp.id("owner")), [cpp.ret()]),
+          cpp.varDecl(
+            cpp.type("lucent::ViewWork"),
+            "requestWork",
+            cpp.construct(cpp.type("lucent::ViewWork"), [cpp.id("owner")]),
+          ),
+          ...settle,
+        ],
         catches: [
           { body: [failure(respond, cpp.call("lucent::views::thrownMessage", [current]))] },
         ],

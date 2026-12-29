@@ -1,8 +1,9 @@
 # Views: Lucent components in React Native's renderer
 
-Status: in preview. Every compile generates this for the components it finds
-([0047](../decisions/0047-views-without-a-switch.md)), and the API may change
-until the view gate closes ([parity.md](../parity.md#views)).
+Views are in preview. Use `lucent new view Counter --shared` for one
+setup with platform branches. The default `lucent new view Card` writes
+a common declaration and two platform files. Both forms use the same
+module identity. Choose one per component.
 
 A component is an exported function of a `.lucent.tsx` module that returns a
 native view. Its setup is compiled to C++ and runs on the main thread, once per
@@ -70,8 +71,7 @@ hex digits of the id's SHA-256. It is valid in C++, Objective-C and Java, and is
 Fabric's component name. The hosts register `<registration>ComponentView` on iOS
 and `dev.lucent.generated.<registration>Manager` on Android.
 
-The app imports a component as `lucent:views/<module>`
-([0037](../decisions/0037-the-app-imports-a-component-as-lucent-views.md)).
+The app imports a component as `lucent:views/<module>`.
 TypeScript reads `types/views/<module>.d.ts`, which `lucent build` writes. Metro
 resolves the name to `js/_lucent/components/<module>.js`, which requires the
 component's own module, so React Native registers the view once.
@@ -137,8 +137,7 @@ mount's scope, which the mount's content holds (`ownContent`), so disposal
 dismisses it. It presents from the setup's root when that is a view controller
 in a window with nothing presented over it, else from the scene's top view
 controller. After an `await`, the code runs outside the mount: give `present` an
-`AbortSignal` that `onDispose` aborts
-([0119](../decisions/0119-what-a-components-code-presents-belongs-to-its-mount.md)).
+`AbortSignal` that `onDispose` aborts.
 
 A setup that throws, or lacks a required prop, is reported with the component's
 id and source line (`reportViewError`). The mount then ends at once: the host
@@ -154,7 +153,7 @@ tag on the ref, and the binding takes the mount that tag has then
 (`lucent/component_view.h`). Each host records its mount's root as setup
 returns it and forgets it as the mount ends, so `viewOf` (lucent:ios,
 lucent:android) gives the root inside `main()`, and an `InvalidStateError` once
-the mount has gone ([0120](../decisions/0120-a-components-ref-crosses-to-module-code-as-a-component-view.md)).
+the mount has gone.
 
 ## Bodies
 
@@ -169,12 +168,10 @@ for every kind.
 | SwiftUI         | JSX of `lucent:swiftui`              | `UIHostingController`     | SwiftUI                        |
 | Compose         | JSX of `lucent:compose`              | `ComposeView`             | Compose                        |
 
-A one-file component writes each platform's body in that platform's code
-([0013](../decisions/0013-one-file-components.md)). That is a `PLATFORM` branch,
+A one-file component writes each platform's body in that platform's code. That is a `PLATFORM` branch,
 the code after a guard that returns, or a top-level declaration using one
 platform's code. Split files (`x.lucent.ts`, `x.ios.lucent.tsx`,
-`x.android.lucent.tsx`) stay supported, and platforms may differ in kind
-([0036](../decisions/0036-native-jsx-returns-from-any-of-setup-s-own-code.md)).
+`x.android.lucent.tsx`) stay supported, and platforms may differ in kind.
 
 An imperative setup is ordinary Lucent code against the SDK: it builds a view
 tree, subscribes to what it needs, and returns the root. Effects keep native
@@ -187,8 +184,7 @@ Application context ([Limits](#limits)).
 
 A component may return its platform's views as JSX. Nothing about the views is
 listed in Lucent: what a tag takes comes from its class's declarations, by rule
-(`sdk/view-rules.ts`,
-[0027](../decisions/0027-native-views-jsx-derives-children-no-adapters.md)). A
+(`sdk/view-rules.ts`). A
 subclass inherits its classes' attributes, and the nearest class wins
 (`viewTag`).
 
@@ -233,7 +229,7 @@ Each view is made at mount, in source order, a parent before its children;
 Android views take `lucent::jni::viewContext()`: the shell's context while the
 host calls the mount (its setup, an update, a command), else its root view's (a
 callback its setup made), so a view made on a later commit is themed as setup's
-were ([T125](../tasks.md#t125)). Each prop with a value is an
+were. Each prop with a value is an
 effect of the mount, set now and whenever what it read changes. A bare attribute
 is `true`, set once.
 
@@ -277,8 +273,7 @@ parent with no `removeView` among dynamic children.
 ## Flex and Yoga
 
 A plain view's children have no layout of their own. `Flex`, from `lucent:ui`,
-is a container laid out by React Native's own Yoga, with no second Yoga bundled
-([0031](../decisions/0031-native-views-are-laid-out-by-a-flex-tag.md)).
+is a container laid out by React Native's own Yoga, with no second Yoga bundled.
 
 ```tsx
 <Flex style={{ flexDirection: "row", gap: 8, padding: 12 }}>
@@ -318,8 +313,7 @@ A component may draw with SwiftUI (`lucent:swiftui`, generated from the
 installed SDK) or Jetpack Compose (`lucent:compose`, from the Compose release
 Lucent builds with). The body is the JSX setup returns once, as the last
 statement of its platform's code, with conditions inside it. It is found by its
-type, with no wrapper call (`bodyOf`,
-[0012](../decisions/0012-jsx-for-swiftui-and-compose-with-no-wrappers.md)). It
+type, with no wrapper call (`bodyOf`). It
 is written out in the toolkit's language, and meets the rest of setup through
 slots (`ui/toolkit-body.ts`, `emit/toolkit.ts`).
 
@@ -447,7 +441,7 @@ a content closure of its view, `@ViewBuilder let content` or `content:
 @Composable () -> Unit`, which its user's element holds and `{props.children}`
 shows. Its props may be destructured, `({ title, done: isDone })`, each name
 reading the prop it names. A default, `...`, a nested pattern or a list of its
-own is LUCENT3024 ([T123](../tasks.md#t123)).
+own is LUCENT3024.
 
 ## Props
 
@@ -478,8 +472,7 @@ refused too, and so is one in an event or a command.
 ### Instances
 
 A prop may be an instance of an exported class: alone, `T | null`, or in an
-array ([0075](../decisions/0075-instances-of-exported-classes-as-view-props.md),
-[0098](../decisions/0098-an-instance-prop-is-held-from-its-commit-and-checked-by-member.md)).
+array.
 It travels as its id ([Events](#events) has the keys), and the commit's props
 hold it from the JavaScript call that commits. The mount's signal holds it
 while it shows it, so it lives until its JavaScript object, every commit and
@@ -506,13 +499,11 @@ holding an instance is a use of that instance's members, checked in turn.
 The React types import the class from `lucent:module/<module>`, which
 `lucent build` writes as the module's own exports.
 
-In a SwiftUI or Compose body the instance stays in C++
-([0121](../decisions/0121-an-instance-prop-stays-in-cpp-in-a-toolkit-body.md)).
+In a SwiftUI or Compose body the instance stays in C++.
 The body shows what the setup computes from it, a member's value or a
 method's result, as value slots read on the main thread when the prop
 changes. Setup functions call its methods; the body calling one itself is
-LUCENT3024. A list of instances is a list slot whose items stay in C++
-([0122](../decisions/0122-a-toolkit-bodys-list-may-show-instances.md)):
+LUCENT3024. A list of instances is a list slot whose items stay in C++:
 its records hold what the setup computes for each, and an action given an
 item finds it again by its key.
 
@@ -570,7 +561,7 @@ React Native adds the view's tag as `target`. An omitted optional argument is
 | continuous             | `Continuous<(v: T) => void>` | `RawEvent::Category::Continuous` | every event, at a lower priority          |
 | coalesced              | `Coalesced<(v: T) => void>`  | `dispatchUniqueEvent`            | the latest of a run still waiting         |
 
-Marking an event both ways is LUCENT3021. Through React Native 0.88, continuous
+Marking an event both ways is LUCENT3021. Through React Native 0.89, continuous
 maps to React's default priority unless the app turns on
 `fixMappingOfEventPrioritiesBetweenFabricAndReact`. Events queue while
 JavaScript is busy, and the native side never waits; only coalesced ones are
@@ -602,7 +593,7 @@ The same instance has the same id while it lives, so passing it again
 changes nothing. The commit's props find the instance as React Native
 parses them, in the JavaScript call that commits, and hold it. The ids hold
 nothing: an id whose instance is gone, or whose runtime was torn down,
-reads as missing ([T120](../tasks.md#t120)).
+reads as missing.
 
 ## Commands
 
@@ -626,8 +617,7 @@ Parameters and results are plain data, as props are.
 
 The ref is the host view React Native gives the native view, a
 `HostInstance`, and the commands are assigned to it, as `TextInput`'s ref
-has `clear()`
-([0105](../decisions/0105-a-components-ref-is-its-host-views-own.md)): what
+has `clear()`: what
 finds a view by its ref (`findNodeHandle`, Reanimated, Gesture Handler)
 finds this one. LUCENT3021 refuses a command named as a member the host view
 has (`measure`, `measureLayout`, `setNativeProps`, the DOM node's, `__…`).
@@ -652,10 +642,19 @@ promises aren't: setup stops its work with `onDispose`.
 ### The request channel
 
 The views runtime connects once, calling the Lucent TurboModule's
-`__lucentViewRequests(settle)` (`rn/LucentViewRequests.cpp`). It gets the base
+`__lucentViewRequests(settle, registerControl)` (`rn/LucentViewRequests.cpp`). It gets the base
 of its request ids, its runtime's id times 2³². So an id names the runtime that
 sent it, and two runtimes at once each get their own answers. React Native's
 command name is the command's, and a request's arguments are `[id, …args]`.
+
+When a signal is supplied and the host supports cancellation, JavaScript
+reserves the id before dispatch and sets bit 31 of its sequence. The native
+mount can start it only once. If the reservation has already gone, it skips
+the command. A child scope owns work registered synchronously by the command.
+Reply, abort, failed dispatch, unmount and runtime teardown end the reservation.
+On the main thread, disposal removes the pending answer and cancels owned
+operations. Calls without a signal use the mount scope. Older hosts ignore
+the registration callback and retain JavaScript-only cancellation.
 
 1. JavaScript sends the command with the next id, and keeps the promise pending
    for this mount.
@@ -877,8 +876,7 @@ A component whose setup returns a UIKit view controller, such as
 one, which the host observes, since UIKit tells the parent, the screen's
 controller. It has no safe area, as a hosting controller has none: what the
 window's safe area covers of the content goes back out of it as negative
-`additionalSafeAreaInsets`
-([0118](../decisions/0118-a-components-ios-root-may-be-a-view-controller.md)).
+`additionalSafeAreaInsets`.
 
 ### Android
 
@@ -918,8 +916,7 @@ content does. When the mount ends, or a setup run again returns another, the
 fragment leaves the manager. Android saves an Activity's fragments when it
 recreates the Activity, and their containers go with the old views: as the
 Activity is created again, `LucentActivities` drops the restored ones the host
-had tagged, before their views are made, and their components mount new ones
-([0104](../decisions/0104-a-components-android-root-may-be-a-fragment.md)).
+had tagged, before their views are made, and their components mount new ones.
 `LucentFragments` is in `src/fragment/java`, built only for a program with such
 a component, against the app's androidx.fragment, and by every deferred Android
 build, which can't know.
@@ -945,9 +942,13 @@ assigned to it, through `useImperativeHandle`.
 
 Only props React was given count, so a prop named like an inherited member
 (`toString`) reads as given or not. A command's extra arguments are dropped, and
-an unmount rejects the mount's pending requests. In JS dev mode
-([0060](../decisions/0060-js-dev-mode-runs-modules-as-javascript.md)),
+an unmount rejects the mount's pending requests. In JS dev mode,
 `.lucent.tsx` modules stay native.
+
+The proxy records the request, mount and abort listener before dispatch.
+Reply, abort, dispatch failure and unmount all remove the pending entry.
+Only the first completion settles the promise. A late reply cannot reach
+a later mount.
 
 ## Threading
 
@@ -969,8 +970,7 @@ a command or a measurement drains them first.
 
 Module state is its module's actor's, so setup code can't use it, even through a
 module function it calls (LUCENT3022). The exception is state only main-thread
-code uses: components and `main()` callbacks (`analysis/main-state.ts`,
-[0046](../decisions/0046-ports-keep-their-apis-views-share-state-the-main.md)).
+code uses: components and `main()` callbacks (`analysis/main-state.ts`).
 It holds plain values or native objects, used through a collection's members, so
 no reference to it reaches an actor's thread.
 
@@ -983,8 +983,7 @@ callback's argument count as the setup's names; the toolkit's and the body's own
 
 When UIKit or Android calls module code on the main thread (an override, a
 callback module code registered), that code needs its actor. The main thread
-never queues: it waits only for the holder in place
-([0064](../decisions/0064-an-actor-per-package-and-the-main-thread-never-queues.md)).
+never queues: it waits only for the holder in place.
 A setup's own callbacks run in the main context. The hosts' few mutexes (the
 Android registries, the request connections, each prop inbox) are never held
 across a call into Lucent or React code.
@@ -1005,38 +1004,6 @@ across a call into Lucent or React code.
 
 ## Limits
 
-The view gate closes these gaps ([parity.md](../parity.md#views)):
-
-| Gap                                                                                           | Task                     |
-| --------------------------------------------------------------------------------------------- | ------------------------ |
-| An `AVPlayerViewController` spike, run on the simulator                                       | [T122](../tasks.md#t122) |
-| Helpers with lists of their own in SwiftUI and Compose bodies                                 | [T123](../tasks.md#t123) |
-| A component's view in module code, run on the simulator and the emulator                      | [T124](../tasks.md#t124) |
-| Views made after setup on Android keep the hosting view's themed context, run on the emulator | [T125](../tasks.md#t125) |
-
-Accepted, with no task ([limitations.md](../limitations.md#views)):
-
-- Android pools component views only when the app turns on
-  `enableViewRecycling`; iOS always does.
-- A component shows its previous size, zero at mount, for at least one layout
-  after each change. Sizes and slot places wait for the JavaScript thread.
-- A native change no code of the mount makes keeps the old size on iOS, and on
-  Android when it asks for no layout. A looser bound measures again, and locale
-  isn't an input of a measurement.
-- Android's shell doesn't draw React Native's borders.
-- A slot inside a native scroll view doesn't scroll with it, transforms between
-  the host and a slot are ignored, and `removeClippedSubviews` doesn't apply to
-  slots.
-- Android mounts each commit, unless the app turns on
-  `enableAccumulatedUpdatesInRawPropsAndroid`.
-- A `Flex` inside a stack view sized by Auto Layout has no intrinsic size.
-- Native-view rules read declarations, not behavior: Android's `AdapterView`
-  declares `addView(View, int)` and throws from it. A list's item is one
-  element, and a root chosen by a runtime condition is chosen once per mount.
-- Where a platform's SDK is missing, its code is untyped and unchecked.
-- SwiftUI: a member newer than the app's oldest iOS (15.1, or its deployment
-  target) is LUCENT3024, since a body checks no availability. A static value
-  named like a method (`Animation.easeInOut`) is left out, and only closed
-  ranges are mapped. `Int(x)` traps on NaN, and a two-value `onChange` doesn't
-  type-check.
-- Compose: class names that clash keep the first package's.
+See [view limitations](../limitations.md#views) for platform differences
+and checks that still need a simulator or device. A caller's abort signal
+ends its wait. Native work that already started can still complete.

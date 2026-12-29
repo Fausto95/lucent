@@ -1,4 +1,4 @@
-// The rating's logic, shared by both platforms' files and testable as plain TypeScript.
+// The rating's logic, shared by the platform controls and testable as plain TypeScript.
 
 /** The value a star shows: a whole number from 0 to max. */
 export function clamp(n: number, max: number): number {

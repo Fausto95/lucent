@@ -34,7 +34,6 @@ What Lucent doesn't do yet.
 
 - Views are in preview: \`lucent:ui\` and its toolkits may change
   without notice.
-- Native views' JSX has fixed children ([T49](tasks.md#t49)'s).
 - Cycles leak ([Not planned](../ROADMAP.md#not-planned)).
 
 ## Language, runtime and bindings
@@ -78,7 +77,6 @@ describe("knownLimitations", () => {
         title: "Views",
         items: [
           "Views are in preview: `lucent:ui` and its toolkits may change without notice.",
-          "Native views' JSX has fixed children ([T49](https://github.com/Fausto95/lucent/blob/main/docs/tasks.md#t49)'s).",
           "Cycles leak ([Not planned](https://github.com/Fausto95/lucent/blob/main/ROADMAP.md#not-planned)).",
         ],
       },

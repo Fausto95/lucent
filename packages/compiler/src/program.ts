@@ -62,6 +62,7 @@ export interface LucentModule {
 }
 
 export interface LucentProgram {
+  session?: { session: CompileSession; key: string };
   program: ts.Program;
   platform?: Platform;
   checker: ts.TypeChecker;
@@ -350,6 +351,7 @@ export type ReadSource = (file: string) => string | undefined;
 // goes (each check asks for every file it uses, so what it uses stays).
 const declarationCache = new Map<string, { text: string; sf: ts.SourceFile }>();
 const DECLARATIONS_KEPT = 4000;
+let sourceVersion = 0;
 
 /** `f`'s declaration source file with `text`, parsed once while it holds that text. */
 export function cachedDeclaration(
@@ -387,6 +389,10 @@ export function declarationCacheSize(): number {
  * starts from nothing but the process's declaration cache.
  */
 export class CompileSession {
+  /** Modules whose function emission was reused on the last emit of each target. */
+  readonly replayed = new Map<string, string[]>();
+  /** Per-target semantic caches. Never share a builder between different SDK programs. */
+  readonly builders = new Map<string, ts.SemanticDiagnosticsBuilderProgram>();
   /** Each target's last program (host, ios, android, or the one program of a project without platforms). */
   readonly programs = new Map<string, ts.Program>();
   /** Each source file parsed, with the text it was parsed from. */
@@ -614,6 +620,7 @@ export function createLucentProgram(
     globalsPath(),
     UNTYPED,
   ];
+  let previous = session?.session.builders.get(session.key);
   const oldProgram = session?.session.programs.get(session.key);
   let program = ts.createProgram({
     rootNames,
@@ -622,9 +629,23 @@ export function createLucentProgram(
     ...(oldProgram ? { oldProgram } : {}),
   });
   // A file resolution looked at changed (a package.json, a link): resolve everything again.
-  if (oldProgram && !resolutionsHold(session!.session, context))
+  if (oldProgram && !resolutionsHold(session!.session, context)) {
     program = ts.createProgram({ rootNames, options, host });
-  session?.session.programs.set(session.key, program);
+    previous = undefined;
+  }
+  let builder: ts.SemanticDiagnosticsBuilderProgram | undefined;
+  if (session) {
+    // The host reuses a SourceFile only while its text is unchanged. Version
+    // every input, including cached SDK declarations and TypeScript's libs.
+    for (const source of program.getSourceFiles())
+      if (!("version" in source)) Object.assign(source, { version: String(++sourceVersion) });
+    builder = ts.createSemanticDiagnosticsBuilderProgram(program, host, previous);
+    // Drain affected files before reading by file. A signature edit can
+    // invalidate importers even when their own source text is unchanged.
+    builder.getSemanticDiagnostics();
+    session.session.builders.set(session.key, builder);
+    session.session.programs.set(session.key, program);
+  }
   const checker = program.getTypeChecker();
   const diagnostics: Diagnostic[] = [];
   const modules: LucentModule[] = [];
@@ -673,7 +694,7 @@ export function createLucentProgram(
     diagnostics.push(...bad);
     for (const d of [
       ...program.getSyntacticDiagnostics(sf),
-      ...program.getSemanticDiagnostics(sf),
+      ...(builder ?? program).getSemanticDiagnostics(sf),
     ]) {
       // An SDK import this program cannot resolve is reported once, as a Lucent error.
       if (
@@ -711,6 +732,7 @@ export function createLucentProgram(
     platform,
     checker,
     modules,
+    ...(session ? { session } : {}),
     diagnostics,
     ...(extra.appExtension !== undefined ? { appExtension: extra.appExtension } : {}),
   };

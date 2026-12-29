@@ -307,7 +307,7 @@ export async function run(): Promise<string> {
       [
         "LUCENT1008",
         expect.stringMatching(
-          /^Rect\.left: assigning Java fields is not supported yet \(jvm:android\/graphics\/Rect#left:I in android-sdk:[\w.]+\)$/,
+          /^Rect\.left: assigning Java fields is not supported yet \(jvm:android\/graphics\/Rect#left:I in android-sdk:[\w.]+(?:-[\w.]+)*\)$/,
         ),
       ],
     ]);

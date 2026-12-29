@@ -135,6 +135,37 @@ describe("checks that reuse the last program", () => {
     expect(compile([user, lib], { session }).diagnostics).toEqual([]);
   });
 
+  it("matches clean builds across unsaved body edits, changed signatures, errors and repairs", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lucent-signature-"));
+    try {
+      const first = write(dir, "a", a);
+      const files = [first, write(dir, "b", b), write(dir, "c", c)];
+      const session = new CompileSession();
+      for (const text of [
+        a,
+        a.replace("n * 2", "n + n"),
+        'export function twice(n: number): string { return "two"; }',
+        'export function twice(n: number): number { return "two"; }',
+        "export function twice(n: number): number { return n * 3; }",
+        a,
+      ]) {
+        const readSource = (file: string) => (file === first ? text : undefined);
+        const cached = compile(files, { session, readSource });
+        const fresh = compile(files, { readSource });
+        expect(cached.diagnostics).toEqual(fresh.diagnostics);
+        expect(cached.warnings).toEqual(fresh.warnings);
+        expect(cached.files).toEqual(fresh.files);
+        expect(cached.proxies).toEqual(fresh.proxies);
+        expect(cached.identity).toEqual(fresh.identity);
+        expect(cached.diagnostics.some((d) => d.file === files[1])).toBe(
+          text.includes("): string"),
+        );
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("keep the declaration cache bounded", () => {
     expect(declarationCacheSize()).toBeLessThanOrEqual(4000);
   });
@@ -229,4 +260,37 @@ export function sum(n: number): number { const p = pair(n); return p.first + p.s
       "m_label.cpp",
     ]);
   });
+});
+
+it("replays closed modules, invalidating transitive consumers of a body-only edit", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "replay-"));
+  const session = new CompileSession();
+  const sources = {
+    a,
+    b,
+    c,
+    d: 'import { quad } from "./b.lucent"; export function f(x:number):number { return quad(x); }',
+    other: a,
+  };
+  const run = (expected: string[]) => {
+    const files = Object.entries(sources).map(([name, body]) => {
+      const file = path.join(dir, name + ".lucent.ts");
+      fs.writeFileSync(file, body);
+      return file;
+    });
+    const incremental = compile(files, { session });
+    expect(incremental.diagnostics).toEqual([]);
+    expect(incremental).toEqual(compile(files));
+    expect([...session.replayed.values()].flat().sort()).toEqual(expected);
+  };
+  try {
+    run([]);
+    run(["a", "b", "d", "other"]);
+    sources.a = a.replace("* 2", "* 3");
+    run(["other"]);
+    sources.b = b.replace("twice(twice(n))", "twice(n)");
+    run(["a", "other"]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

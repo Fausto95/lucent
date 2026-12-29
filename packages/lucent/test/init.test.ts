@@ -193,15 +193,16 @@ describe("init and the app's React Native", () => {
 
     expect(r.status).toBe(0);
     expect(r.out).toContain(
-      "React Native 0.85.3; Lucent supports 0.86 to 0.88, and 0.89 on its prerelease lane",
+      "React Native 0.85.3; Lucent supports 0.86 to 0.89, and 0.90 on its prerelease lane",
     );
-    expect(r.out).toMatch(/\n +upgrade react-native to 0\.88\n/);
+    expect(r.out).toMatch(/\n +upgrade react-native to 0\.89\n/);
   });
 
   it("says nothing of a release Lucent supports", () => {
     expect(planInit(installing("0.86.3")).releases).toEqual([]);
     expect(planInit(installing("0.88.0")).releases).toEqual([]);
-    expect(planInit(installing("0.89.0-rc.1")).releases).toEqual([]);
+    expect(planInit(installing("0.89.1")).releases).toEqual([]);
+    expect(planInit(installing("0.90.0-rc.1")).releases).toEqual([]);
   });
 });
 

@@ -12,6 +12,9 @@ function records(json: unknown): string {
 
 describe("example evidence", () => {
   it("says what each level claims and what it leaves unproven", () => {
+    expect(sentence({ level: "sdk", how: "with Android API 37" })).toBe(
+      "Generated native sources with Android API 37. No app build or runtime behavior verified.",
+    );
     expect(sentence({ level: "host", how: "in CI's unit tests" })).toBe(
       "Compiled for the host, without either SDK, in CI's unit tests. Not yet typed against the SDKs, or run on a simulator, an emulator or a device.",
     );

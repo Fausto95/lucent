@@ -10,7 +10,7 @@ custom_edit_url: https://github.com/Fausto95/lucent/edit/main/apps/website/src/d
 
 A command with JSON output, run with `--json`, writes one JSON document on stdout, and its exit code says whether it succeeded. The document is an object, or an array for `lucent sdk coverage`. Problems still go to stderr, so stdout holds only the document.
 
-Each document follows a JSON Schema served at `https://lucent-lang.dev/schemas/`, which these tables are generated from. `lucent bench` has no schema: its fields are [below](#lucent-bench---json).
+Commands with a schema link use the JSON Schema at `https://lucent-lang.dev/schemas/`. The experimental commands below document their fields directly.
 
 `lucent init`, `lucent dev` and `lucent trace` have no JSON output. With `--json`, they print `lucent <command> has no JSON output: run it without --json` on stderr and exit with code 2.
 
@@ -327,6 +327,20 @@ Schema: `https://lucent-lang.dev/schemas/sdk-show.schema.json`.
 | `module` | `string` | yes |  |
 | `symbol` | `string` | yes | What was asked for: \<module\>.\<Type\>\[.\<member\>\] |
 | `declaration` | `string` | yes | The declaration Lucent code sees, with its doc comments (what it calls natively among them) |
+
+## lucent inspect --json
+
+Run `lucent inspect --json` in a project to see what the compiler generated. Use `--platforms android` or `--platforms ios` to select an installed SDK. Check `ok` before using the results.
+
+Each entry in `functions` names a file, line, module, target and export, with types and conversions for each parameter. For byte arguments, `borrow` reads the caller’s bytes during this call and `copy` makes independent storage. Other arguments use `convert`.
+
+The `views` array lists native registrations, platforms, props, events and commands. The `permissions` array lists Android permissions inferred from SDK use. Check `diagnostics` and `warnings` for problems.
+
+## lucent preview --json
+
+From the rating example, run `lucent preview src/stars.lucent.ts stars '[3,5]' --json`. A successful call returns `mode` set to `javascript` and the JSON result in `value`. A failed call returns an `error` message.
+
+Use trusted standalone files with no imports and a synchronous export. The preview runs your code as JavaScript. Use a native build to test SDK calls or render a view.
 
 ## lucent bench --json
 

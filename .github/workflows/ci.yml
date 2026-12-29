@@ -153,7 +153,8 @@ jobs:
     name: ${{ matrix.name }}
     needs: changes
     if: needs.changes.outputs.harnesses != '[]'
-    runs-on: ubuntu-latest
+    # Playwright's pinned Chromium dependencies are packaged for Ubuntu 24.04.
+    runs-on: ${{ matrix.key == 'web-expo' && 'ubuntu-24.04' || 'ubuntu-latest' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false

@@ -398,6 +398,25 @@ std::shared_ptr<Scope> moduleScope(ExecutionContext& actor);
 /// (operations, callbacks, timers, requests) starts it here.
 std::shared_ptr<Scope> ownedScope(const ContextRef& owner);
 
+/// A signalled Fabric command reserves its id before JS dispatch. The upper
+/// half of each runtime's 32-bit sequence denotes a cancellable request.
+void reserveViewRequest(double id, const std::shared_ptr<Scope>& host);
+void endViewRequest(double id);
+std::shared_ptr<Scope> beginViewRequest(double id, const std::shared_ptr<Scope>& mount);
+
+/// Work registered synchronously by a view belongs to its mount or request.
+/// Nested calls restore the enclosing owner, including during unwinding.
+class ViewWork {
+ public:
+  explicit ViewWork(std::shared_ptr<Scope> scope);
+  ~ViewWork();
+  ViewWork(const ViewWork&) = delete;
+  ViewWork& operator=(const ViewWork&) = delete;
+
+ private:
+  std::shared_ptr<Scope> previous_;
+};
+
 namespace detail {
 /// An Objective-C autorelease pool for the scope's lifetime on Apple
 /// platforms (objc_autoreleasePoolPush/Pop, which C++ can call); nothing

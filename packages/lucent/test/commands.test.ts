@@ -123,6 +123,36 @@ describe("lucent new view", () => {
     600_000,
   );
 
+  it("writes a shared setup once, with the same commands for both native labels", () => {
+    const root = project();
+    const result = lucent(["new", "view", "Counter", "--shared", "--root", root, "--json"]);
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.out)).toMatchObject({
+      files: ["src/counter.lucent.tsx"],
+      import: 'import { Counter } from "lucent:views/counter";',
+    });
+    const file = path.join(root, "src/counter.lucent.tsx");
+    const text = fs.readFileSync(file, "utf8");
+    expect(text.match(/expose\(/g)).toHaveLength(1);
+    expect(text).toContain("count.peek()");
+    expect(text).toContain("<IosLabel");
+    expect(text).toContain("<AndroidLabel");
+    expect(lucent(["new", "view", "Counter", "--root", root]).status).toBe(1);
+    expect(fs.readdirSync(path.join(root, "src"))).toEqual(["counter.lucent.tsx"]);
+    expect(fs.readFileSync(file, "utf8")).toBe(text);
+  });
+
+  it.skipIf(!sdkAvailable("ios") || !sdkAvailable("android"))(
+    "checks a shared view against both SDKs",
+    () => {
+      const root = project();
+      fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "app" }));
+      expect(lucent(["new", "view", "Counter", "--shared", "--root", root]).status).toBe(0);
+      expect(lucent(["check", "--root", root])).toMatchObject({ status: 0 });
+    },
+    600_000,
+  );
+
   it("wants a component name, and never overwrites", () => {
     const root = project();
 
@@ -220,4 +250,42 @@ describe("lucent --version", () => {
     // oxlint-disable-next-line vitest/no-conditional-expect -- only macOS reports an iOS SDK
     if (process.platform === "darwin") expect(r.out).toMatch(/iOS SDK +(\d+\.\d+|not found)/);
   });
+});
+
+describe("boundary inspection and pure previews", () => {
+  it("reports actual buffer conversions without writing a native package", () => {
+    const root = project();
+    fs.writeFileSync(
+      path.join(root, "logic.lucent.ts"),
+      `
+      function first(b:Uint8Array):number{return b[0]??0;}
+      export function read(b:Uint8Array):number{return first(b);}
+      export function write(b:Uint8Array):number{b[0]=42;return first(b);}
+    `,
+    );
+    const r = lucent(["inspect", "--root", root, "--json"]);
+    expect(r.status, r.out).toBe(0);
+    expect(JSON.parse(r.out)).toMatchObject({
+      ok: true,
+      functions: [
+        { name: "read", parameters: [{ conversion: "borrow" }] },
+        { name: "write", parameters: [{ conversion: "copy" }] },
+      ],
+    });
+    expect(fs.existsSync(path.join(root, ".lucent/native"))).toBe(false);
+  }, 120000);
+  it("previews only a named standalone function with a JSON array", () => {
+    const root = project();
+    const file = "logic.lucent.ts";
+    fs.writeFileSync(
+      path.join(root, file),
+      "export function double(n:number):number {return n*2;}",
+    );
+    const run = (args: string) =>
+      lucent(["preview", file, "double", args, "--root", root, "--json"]);
+    expect(JSON.parse(run("[21]").out)).toEqual({ mode: "javascript", value: 42 });
+    expect(run("{}").status).toBe(1);
+    fs.writeFileSync(path.join(root, file), 'import "./other.lucent";');
+    expect(run("[]").status).toBe(1);
+  }, 120000);
 });

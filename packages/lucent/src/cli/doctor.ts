@@ -138,12 +138,11 @@ export function diagnose(root: string, probe: Probe): Check[] {
 /**
  * What Lucent needs, as doctor checks it. The website's compatibility page is generated from it.
  * React Native and Expo: the stable releases Lucent supports, its window, and the release on its
- * prerelease lane, where the example apps run (decisions 0074 and 0079). The window moves when a
- * stable release ships: it joins, the oldest leaves, and the lane moves to the next candidate.
+ * prerelease lane. Keep older minors required by supported Expo SDKs.
  */
 export const REQUIREMENTS = {
   node: "22.12",
-  reactNative: { window: ["0.86", "0.87", "0.88"], prerelease: "0.89" },
+  reactNative: { window: ["0.86", "0.87", "0.88", "0.89"], prerelease: "0.90" },
   expoSdk: { window: [57, 58], prerelease: 59 },
   jdk: { min: 17, max: 21 },
 } as const;
@@ -180,7 +179,7 @@ export function expoLane(version: string): Lane {
 }
 
 const span = (from: string, to: string) => (from === to ? from : `${from} to ${to}`);
-/** "0.86 to 0.88, and 0.89 on its prerelease lane". */
+/** "0.86 to 0.89, and 0.90 on its prerelease lane". */
 const reactNativeSupport = () => {
   const { window, prerelease } = REQUIREMENTS.reactNative;
   return `${span(window[0], window.at(-1)!)}, and ${prerelease} on its prerelease lane`;
@@ -354,7 +353,7 @@ function android(probe: Probe): Check[] {
         "android-sdk",
         "Android SDK",
         `no platform installed at ${sdk}`,
-        "install one with Android Studio's SDK Manager, or: sdkmanager 'platforms;android-36'",
+        "install one with Android Studio's SDK Manager, or: sdkmanager 'platforms;android-37.0'",
       );
   const envSet = probe.env.ANDROID_HOME || probe.env.ANDROID_SDK_ROOT;
   const ndks = fs.existsSync(path.join(sdk, "ndk"))
@@ -366,7 +365,7 @@ function android(probe: Probe): Check[] {
         "ndk",
         "Android NDK",
         "not installed",
-        "install it with Android Studio's SDK Manager (SDK Tools > NDK), or: sdkmanager 'ndk;27.1.12297006'",
+        "install it with Android Studio's SDK Manager (SDK Tools > NDK), or: sdkmanager 'ndk;28.2.13676358'",
       );
   if (sdkCheck.status === "ok" && !envSet)
     return [

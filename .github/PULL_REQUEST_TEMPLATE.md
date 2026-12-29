@@ -1,6 +1,6 @@
 ## What and why
 
-<!-- What this changes for people using Lucent, and why. Link the issue or the ROADMAP.md task. -->
+<!-- What this changes for people using Lucent, and why. Link a related issue if one exists. -->
 
 ## How it was verified
 

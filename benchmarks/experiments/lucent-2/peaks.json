@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "manifest": {
+    "id": "host-2026-12-29T10-50-43-628Z-5accf011",
+    "createdAt": "2026-12-29T10:50:43.628Z",
+    "git": {
+      "sha": "5accf011455f123f3e3559ec6969ec097ec4e05c",
+      "dirty": true
+    },
+    "host": {
+      "platform": "linux",
+      "arch": "x64",
+      "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "cpus": 9,
+      "memoryGb": 10,
+      "node": "v24.24.0"
+    },
+    "toolchain": {
+      "clang++": "Debian clang version 19.1.7 (3+b1)",
+      "g++": "g++ (Debian 14.2.0-19) 14.2.0",
+      "flags": "-std=c++20 -O2 -ffp-contract=off"
+    },
+    "notes": [
+      "Same Lucent-generated C++ and runtime objects. Only the peak module changes compiler. Driver compiled once with Clang.",
+      "100003 preallocated samples, groups of 100. Verify all 1000 timestamps on every round against the TypeScript implementation. No JSI, sensor hardware or rendering.",
+      "Six alternating process pairs, three warmups then five timed passes per process. Object size and build are single observations."
+    ]
+  },
+  "results": [
+    {
+      "manifestId": "host-2026-12-29T10-50-43-628Z-5accf011",
+      "scenario": "sensor/peaks",
+      "implementation": "clang++",
+      "outputVerified": true,
+      "metric": "latency",
+      "unit": "us",
+      "samples": [
+        8455.455, 3122.207, 3884.794, 2878.716, 3756.898, 2841.415, 3921.235, 2696.872, 2656.725,
+        3811.871, 5355.093, 3480.894, 6550.162, 2808.461, 3454.596, 2662.441, 2880.292, 2874.554,
+        2687.616, 2921.226, 8327.646, 5696.115, 4473.953, 7855.807, 6156.918, 9828.72, 4526.645,
+        7037.051, 10688.039, 61475.279
+      ],
+      "median": 3848.3325,
+      "min": 2656.725,
+      "max": 61475.279,
+      "p95": 10688.039
+    },
+    {
+      "manifestId": "host-2026-12-29T10-50-43-628Z-5accf011",
+      "scenario": "sensor/peaks",
+      "implementation": "clang++",
+      "outputVerified": true,
+      "metric": "size",
+      "unit": "bytes",
+      "samples": [53944],
+      "median": 53944,
+      "min": 53944,
+      "max": 53944
+    },
+    {
+      "manifestId": "host-2026-12-29T10-50-43-628Z-5accf011",
+      "scenario": "sensor/peaks",
+      "implementation": "clang++",
+      "outputVerified": true,
+      "metric": "build",
+      "unit": "ms",
+      "samples": [6832.817166999999],
+      "median": 6832.817166999999,
+      "min": 6832.817166999999,
+      "max": 6832.817166999999
+    },
+    {
+      "manifestId": "host-2026-12-29T10-50-43-628Z-5accf011",
+      "scenario": "sensor/peaks",
+      "implementation": "g++",
+      "outputVerified": true,
+      "metric": "latency",
+      "unit": "us",
+      "samples": [
+        6296.774, 5051.631, 4307.562, 3499.004, 3954.126, 3901.345, 11661.389, 3439.649, 6620.975,
+        7686.726, 5208.726, 7206.129, 7376.679, 6365.155, 7388.824, 5585.705, 5115.436, 7752.134,
+        5329.134, 4689.33, 6174.894, 3515.936, 7060.518, 6001.901, 6993.121, 7638.817, 7899.209,
+        6370.827, 8273.136, 4089.316
+      ],
+      "median": 6235.834000000001,
+      "min": 3439.649,
+      "max": 11661.389,
+      "p95": 8273.136
+    },
+    {
+      "manifestId": "host-2026-12-29T10-50-43-628Z-5accf011",
+      "scenario": "sensor/peaks",
+      "implementation": "g++",
+      "outputVerified": true,
+      "metric": "size",
+      "unit": "bytes",
+      "samples": [71232],
+      "median": 71232,
+      "min": 71232,
+      "max": 71232
+    },
+    {
+      "manifestId": "host-2026-12-29T10-50-43-628Z-5accf011",
+      "scenario": "sensor/peaks",
+      "implementation": "g++",
+      "outputVerified": true,
+      "metric": "build",
+      "unit": "ms",
+      "samples": [7415.992160000002],
+      "median": 7415.992160000002,
+      "min": 7415.992160000002,
+      "max": 7415.992160000002
+    }
+  ]
+}

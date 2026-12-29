@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "manifest": {
+    "id": "host-2026-12-29T05-48-55-024Z-eb90ed98",
+    "createdAt": "2026-12-29T05:48:55.024Z",
+    "git": {
+      "sha": "eb90ed98cde208a27b72e9657039e1da47d3ab8a",
+      "dirty": false
+    },
+    "host": {
+      "platform": "linux",
+      "arch": "x64",
+      "cpu": "AMD EPYC 9V74 80-Core Processor",
+      "cpus": 9,
+      "memoryGb": 10,
+      "node": "v24.24.0"
+    },
+    "toolchain": {
+      "platform": "android"
+    },
+    "notes": [
+      "baseline {\"sha\":\"2fac459d52b3f9193464a79aadf06604afe2e27f\",\"dirty\":false}",
+      "One candidate compiler and installed SDK. Three warm-up pairs then twenty alternating pairs. Each compile starts without a session. Only Rating and stars are included.",
+      "Checks public component identity, registration, props, events, commands and children. Native implementation and source locations differ. No UI is mounted.",
+      "Input counts: 4, 2"
+    ]
+  },
+  "results": [
+    {
+      "manifestId": "host-2026-12-29T05-48-55-024Z-eb90ed98",
+      "scenario": "rating/android",
+      "implementation": "baseline",
+      "metric": "build",
+      "unit": "ms",
+      "outputVerified": true,
+      "samples": [
+        878.9894670000012, 596.1850230000018, 298.7929640000002, 228.9666959999995,
+        219.61877800000002, 305.3944989999982, 553.978707000002, 185.16161499999725,
+        259.9835170000006, 260.1834280000003, 365.49610799999937, 206.05896000000212,
+        265.2721229999988, 186.94104000000152, 265.2674160000024, 176.13271199999872,
+        233.78894000000219, 167.4614049999982, 192.31354699999793, 233.73236499999985
+      ],
+      "median": 246.88622850000138,
+      "min": 167.4614049999982,
+      "max": 878.9894670000012,
+      "p95": 596.1850230000018
+    },
+    {
+      "manifestId": "host-2026-12-29T05-48-55-024Z-eb90ed98",
+      "scenario": "rating/android",
+      "implementation": "candidate",
+      "metric": "build",
+      "unit": "ms",
+      "outputVerified": true,
+      "samples": [
+        266.6967799999984, 265.593579999997, 584.2553920000028, 261.5506959999984,
+        240.15213399999993, 215.32245599999806, 223.39242399999785, 251.85538499999893,
+        258.6416610000015, 272.7929159999985, 219.84764200000063, 323.39339800000016,
+        184.4008849999991, 251.36097000000154, 194.0023110000002, 137.03734600000098,
+        188.46656299999813, 182.97066600000107, 199.5979100000004, 191.89444000000003
+      ],
+      "median": 231.7722789999989,
+      "min": 137.03734600000098,
+      "max": 584.2553920000028,
+      "p95": 323.39339800000016
+    }
+  ]
+}

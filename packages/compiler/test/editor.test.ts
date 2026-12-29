@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { checkSources } from "../src/index.ts";
+import { checkSources, compile, CompileSession } from "../src/index.ts";
 
 function project(sources: Record<string, string>) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lucent-editor-"));
@@ -14,6 +14,25 @@ function project(sources: Record<string, string>) {
 }
 
 describe("checkSources (editor diagnostics)", () => {
+  it("keeps build diagnostics through editor-only edits and a repair", () => {
+    const files = project({ a: "export function f(x: number): number { return x; }" });
+    const session = new CompileSession();
+    for (const text of [
+      "export function f(x: number): number { return x; }",
+      "export function f(x: number): number { var y = x; return y; }",
+      "export function f(x: number): number { return 'bad'; }",
+      "export function f(x: number): number { return x * 2; }",
+    ]) {
+      const readSource = (file: string) => (file === files[0] ? text : undefined);
+      const full = compile(files, { readSource });
+      expect(checkSources(files, readSource, { session })).toEqual([
+        ...full.diagnostics,
+        ...(full.warnings ?? []),
+      ]);
+    }
+    expect(compile(files, { session }).files.has("m_a.cpp")).toBe(true);
+  });
+
   it("locates Lucent diagnostics by offset and length", () => {
     const [file] = project({ a: "export function f(): number {\n  var x = 1;\n  return x;\n}\n" });
     const [d] = checkSources([file!]);

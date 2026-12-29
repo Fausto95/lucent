@@ -1,3 +1,5 @@
+#include <cmath>
+#include <lucent/execution.h>
 #include "LucentModule.h"
 
 #include <lucent/jsi/host.h>
@@ -9,7 +11,9 @@
 
 #include <string>
 
-#if __has_include(<cxxreact/ReactNativeVersion.h>)
+#if __has_include(<React/Utils.h>)
+#include <React/Utils.h>
+#elif __has_include(<cxxreact/ReactNativeVersion.h>)
 #include <cxxreact/ReactNativeVersion.h>
 #endif
 
@@ -88,6 +92,26 @@ jsi::Value LucentModule::requestsConnector(jsi::Runtime& runtime) {
         if (!host || count < 1 || !args[0].isObject() || !args[0].asObject(rt).isFunction(rt))
           throw jsi::JSError(rt, "Lucent: __lucentViewRequests takes the function that settles view requests");
 
+        // Older JS supplies only the answer function. Newer JS also accepts
+        // a control channel for signalled commands, scoped to this runtime.
+        if (count > 1 && args[1].isObject() && args[1].asObject(rt).isFunction(rt)) {
+          auto control = jsi::Function::createFromHostFunction(
+              rt, jsi::PropNameID::forAscii(rt, "viewRequestControl"), 2,
+              [weak](jsi::Runtime& js, const jsi::Value&, const jsi::Value* a, size_t n) -> jsi::Value {
+                auto owner = weak.lock();
+                if (!owner || !owner->alive()) return jsi::Value::undefined();
+                if (n != 2 || !a[0].isNumber() || !a[1].isBool())
+                  throw jsi::JSError(js, "Lucent: invalid view request control");
+                double id = a[0].asNumber();
+                double seq = id - lucent::views::requestBase(owner->id());
+                if (!(seq >= 2147483648.0 && seq < lucent::views::kRequestsPerRuntime && std::floor(seq) == seq))
+                  throw jsi::JSError(js, "Lucent: invalid view request id");
+                if (a[1].getBool()) lucent::reserveViewRequest(id, owner->scope());
+                else lucent::endViewRequest(id);
+                return jsi::Value::undefined();
+              });
+          args[1].asObject(rt).asFunction(rt).call(rt, std::move(control));
+        }
         // The base its request ids start from: they name this runtime.
         return jsi::Value(lucent::views::connectRequests(host, rt, args[0].asObject(rt).asFunction(rt)));
       });

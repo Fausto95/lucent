@@ -154,8 +154,7 @@ describe("lucent new module --template", () => {
 });
 
 describe("the templates' releases", () => {
-  // Apps people create ship: a stable release of the window (decisions 0074 and 0079),
-  // never the prerelease lane, which only the example apps follow.
+  // Create apps from stable releases.
   const pinned = (template: "bare" | "expo") => {
     const pkg = JSON.parse(String(projectFiles(template, "my-app").get("package.json"))) as {
       dependencies: Record<string, string>;
@@ -168,6 +167,16 @@ describe("the templates' releases", () => {
     const rn = pinned("bare")["react-native"]!;
     expect(rn).toMatch(/^\d+\.\d+\.\d+$/);
     expect(minor(rn)).toBe(REQUIREMENTS.reactNative.window.at(-1));
+    const { devDependencies } = JSON.parse(
+      String(projectFiles("bare", "my-app").get("package.json")),
+    );
+    for (const name of [
+      "community-cli-plugin",
+      "babel-preset",
+      "metro-config",
+      "typescript-config",
+    ])
+      expect(devDependencies["@react-native/" + name]).toBe(rn);
   });
 
   it("pin the window's newest Expo SDK, with its React Native, for an Expo app", () => {

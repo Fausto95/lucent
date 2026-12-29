@@ -435,7 +435,8 @@ function suspendingLambda(a: string, runs: Suspending): kt.Expr {
   const xs = runs.params.map((_, j) => `x${j}`);
   const fn = kt.fn(
     xs.map(() => ANY_OR_NULL),
-    ANY_OR_NULL,
+    // Kotlin 2.4 checks implicit result discards, including SAM adapters.
+    isVoid(runs.returns) ? kt.type("Unit") : ANY_OR_NULL,
   );
   const call = kt.call(
     kt.call(kt.name("cast"), [{ value: kt.name(a) }], undefined, [fn]),

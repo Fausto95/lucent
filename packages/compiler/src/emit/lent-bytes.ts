@@ -10,8 +10,8 @@
  * and of each `const` view or alias made from it, is a read in the
  * function's own body (not a closure): its length, an element, a read-only
  * method, iteration, a spread, a copy, or an argument to an SDK call,
- * whose binding copies it. Anything else (a write, a store, a return, a
- * call of the program's own code, an object holding it) keeps the copy.
+ * whose binding copies it. Anything else (a write, a store, a return, an
+ * unproven call, an object holding it) keeps the copy.
  */
 import ts from "typescript";
 import { sdkModuleOf } from "../program.ts";
@@ -75,13 +75,18 @@ export function onlyReads(
   checker: ts.TypeChecker,
   fn: ts.FunctionLikeDeclaration,
   param: ts.ParameterDeclaration,
+  visiting = new Set<ts.FunctionLikeDeclaration>(),
 ): boolean {
   if (!fn.body || !ts.isIdentifier(param.name) || param.initializer || param.dotDotDotToken)
     return false;
 
   const symbol = checker.getSymbolAtLocation(param.name);
 
-  return !!symbol && usesOnlyRead(checker, fn, symbol);
+  if (!symbol || visiting.has(fn)) return false;
+  visiting.add(fn);
+  const proven = usesOnlyRead(checker, fn, symbol, visiting);
+  visiting.delete(fn);
+  return proven;
 }
 
 /** Whether every use of `symbol` in `fn`'s body reads it. */
@@ -89,6 +94,7 @@ function usesOnlyRead(
   checker: ts.TypeChecker,
   fn: ts.FunctionLikeDeclaration,
   symbol: ts.Symbol,
+  visiting: Set<ts.FunctionLikeDeclaration>,
 ): boolean {
   let ok = true;
 
@@ -106,7 +112,7 @@ function usesOnlyRead(
     if (ts.isIdentifier(node)) {
       if (isDeclarationName(node) || checker.getSymbolAtLocation(node) !== symbol) return;
 
-      ok = enclosingFunction(node) === fn && readContext(checker, fn, node);
+      ok = enclosingFunction(node) === fn && readContext(checker, fn, node, visiting);
       return;
     }
 
@@ -123,11 +129,12 @@ function readContext(
   checker: ts.TypeChecker,
   fn: ts.FunctionLikeDeclaration,
   expr: ts.Expression,
+  visiting: Set<ts.FunctionLikeDeclaration>,
 ): boolean {
   const parent = expr.parent;
 
   if (ts.isParenthesizedExpression(parent) || ts.isNonNullExpression(parent))
-    return readContext(checker, fn, parent);
+    return readContext(checker, fn, parent, visiting);
 
   if (ts.isPropertyAccessExpression(parent) && parent.expression === expr) {
     const name = parent.name.text;
@@ -135,7 +142,7 @@ function readContext(
     if (SIZES.has(name)) return !written(parent);
 
     // A typed array's buffer: here, only the bytes it views.
-    if (name === "buffer") return !written(parent) && readContext(checker, fn, parent);
+    if (name === "buffer") return !written(parent) && readContext(checker, fn, parent, visiting);
 
     const call = parent.parent;
 
@@ -144,7 +151,7 @@ function readContext(
     if (READS.has(name)) return true;
 
     // A view of the same bytes.
-    return name === "subarray" && readContext(checker, fn, call);
+    return name === "subarray" && readContext(checker, fn, call, visiting);
   }
 
   if (ts.isElementAccessExpression(parent) && parent.expression === expr) return !written(parent);
@@ -155,10 +162,10 @@ function readContext(
 
   // A view of them (`new Float32Array(buffer)`), or a copy (`new Int16Array(bytes)`).
   if (ts.isNewExpression(parent) && parent.arguments?.[0] === expr)
-    return VIEWS.has(named(checker, parent) ?? "") && readContext(checker, fn, parent);
+    return VIEWS.has(named(checker, parent) ?? "") && readContext(checker, fn, parent, visiting);
 
   if (ts.isCallExpression(parent) && parent.arguments.includes(expr))
-    return copiesArguments(checker, parent);
+    return copiesArguments(checker, parent) || readsArgument(checker, parent, expr, visiting);
 
   // An alias or view the function names: its uses must read too.
   if (
@@ -170,10 +177,55 @@ function readContext(
   ) {
     const alias = checker.getSymbolAtLocation(parent.name);
 
-    return !!alias && usesOnlyRead(checker, fn, alias);
+    return !!alias && usesOnlyRead(checker, fn, alias, visiting);
   }
 
   return false;
+}
+
+/** Follow only an exact, top-level, synchronous declaration. A signature alone
+ * cannot prove which implementation a callback, overload or platform stub runs. */
+function readsArgument(
+  checker: ts.TypeChecker,
+  call: ts.CallExpression,
+  arg: ts.Expression,
+  visiting: Set<ts.FunctionLikeDeclaration>,
+): boolean {
+  if (
+    !ts.isIdentifier(call.expression) ||
+    call.questionDotToken ||
+    call.arguments.some(ts.isSpreadElement)
+  )
+    return false;
+  const fn = checker.getResolvedSignature(call)?.declaration;
+  if (
+    !fn ||
+    !ts.isFunctionDeclaration(fn) ||
+    !ts.isSourceFile(fn.parent) ||
+    !fn.body ||
+    fn.asteriskToken ||
+    fn.typeParameters ||
+    fn.modifiers?.some((m) => m.kind !== ts.SyntaxKind.ExportKeyword) ||
+    fn.parameters.length !== call.arguments.length ||
+    fn.parameters.some(
+      (p) => p.initializer || p.questionToken || p.dotDotDotToken || !ts.isIdentifier(p.name),
+    ) ||
+    !fn.type ||
+    (fn.type.kind !== ts.SyntaxKind.NumberKeyword && fn.type.kind !== ts.SyntaxKind.BooleanKeyword)
+  )
+    return false;
+  let symbol = checker.getSymbolAtLocation(call.expression);
+  if (symbol && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+  if (symbol?.valueDeclaration !== fn || symbol.declarations?.length !== 1) return false;
+  const param = fn.parameters[call.arguments.indexOf(arg)]!;
+  return (
+    !!param.type &&
+    ts.isTypeReferenceNode(param.type) &&
+    ts.isIdentifier(param.type.typeName) &&
+    (param.type.typeName.text === "ArrayBuffer" ||
+      VIEWS.has(param.type.typeName.text + "Constructor.new")) &&
+    onlyReads(checker, fn, param, visiting)
+  );
 }
 
 /** The library member a call or `new` resolves to: `Uint8ArrayConstructor.new`. */

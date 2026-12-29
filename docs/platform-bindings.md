@@ -10,7 +10,7 @@ rules are in [semantics.md](semantics.md#platform-code), the shared
 interfaces in [C-BIND](design/contracts.md#c-bind-binding-schemas-and-plans),
 the generated Swift in [design/swift-shims.md](design/swift-shims.md), and
 views in [design/views.md](design/views.md). What is still missing is in
-[limitations.md](limitations.md) and [T112](tasks.md#t112).
+[limitations.md](limitations.md).
 
 ## Imports
 
@@ -142,7 +142,7 @@ types' kinds, native names and struct fields, from its symbol graph
   once per change of the Gradle inputs.
 - **Packages' `android.libraries`** bind before Gradle runs; the
   classpath's copy of one is dropped by content.
-- **Packages' Kotlin and Java** (`android.nativeSources`, decision 0132)
+- **Packages' Kotlin and Java** (`android.nativeSources`)
   are one artifact declaring the Java packages their `package` lines
   name. `jvm-sources.ts` compiles them the first time one of those is
   imported: Kotlin first, seeing the Java, then Java against its classes,
@@ -282,11 +282,10 @@ A schema also records what app extensions can't use
 domain: `NS_EXTENSION_UNAVAILABLE_IOS`). The compiler refuses it in each
 module an app extension's code reaches through its imports (LUCENT3018,
 `analysis/app-extensions.ts`), and so a declaration of Lucent's own tagged
-`@extensionUnavailable`
-([0124](decisions/0124-an-app-extension-is-a-target-built-from-the-code-it-reaches.md)).
+`@extensionUnavailable`.
 The SDK's symbol graphs carry no such domain yet (`UIApplication.shared`'s
 availability is iOS's alone), so on a real SDK only Lucent's own are
-refused ([limitations](limitations.md), [T133](tasks.md#t133)).
+refused ([limitations](limitations.md)).
 
 A plan has one conversion per receiver, argument and result
 (`passthrough`, `number`, `bigint`, `copy-string`, `copy-array`,
@@ -629,8 +628,7 @@ while the caller waits (before `super(…)` returns, the base's run).
 `super.name(…)` calls the base's implementation, and the subclass adopts
 the class's Objective-C protocols. Accessors override the base's
 properties the same way, an iOS class declaring its properties as
-accessors; `super.name` reads and writes the base's
-([0112](decisions/0112-an-ios-classs-properties-are-accessors-a-subclass-overrides.md)).
+accessors; `super.name` reads and writes the base's.
 
 The native object holds the Lucent object, and each Lucent reference holds
 the native object (an aliasing reference), so neither outlives the other
@@ -638,8 +636,7 @@ and no cycle forms. A subclass of a main-thread class is made and used on
 the main thread.
 
 An exported class's subclass is `LucentApp_<module>_<Class>`, which the
-OS can make by name, as an app extension's principal class
-([0124](decisions/0124-an-app-extension-is-a-target-built-from-the-code-it-reaches.md)).
+OS can make by name, as an app extension's principal class.
 When its constructor and its `super(…)` take nothing and the base has an
 `init`, the subclass's `init` makes the Lucent instance through the
 native root, unless a Lucent `super(…)` is making the object
@@ -657,9 +654,7 @@ collects it. An override runs while the caller waits, holding the module's
 actor, whatever it returns, as an Objective-C one does. `super.name(…)`
 calls the base's implementation through JNI's `CallNonvirtual…Method` on
 the class the Lucent class extends, as Java's `super` call does. An
-exported class is `dev.lucent.app.<module>.<Class>`, which the OS makes
-([0097](decisions/0097-exported-classes-extending-android-classes-are-os-made.md),
-[0103](decisions/0103-android-overrides-run-while-the-caller-waits.md)).
+exported class is `dev.lucent.app.<module>.<Class>`, which the OS makes.
 
 | Refused on iOS                                      | Refused on Android                                                               |
 | --------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -762,8 +757,7 @@ Activity or JavaScript.
   the app's views and Activity didn't handle, through
   `LucentWindowCallback.java`, which wraps each started Activity's
   window callback while a module listens. A handler answers whether it
-  consumed the key, before the window's volume and media key handling
-  ([0088](decisions/0088-android-key-presses-come-from-a-wrapped-window-callback.md)).
+  consumed the key, before the window's volume and media key handling.
 
 On iOS, `onAppEvent` and `onSceneEvent` observe UIApplication's and
 UIScene's notifications from the moment the app loads, without replacing
@@ -785,14 +779,12 @@ delegates call with what UIKit gave them: `openURL`, `userActivity`,
 `supportedInterfaceOrientations` and `relaunched` (a location, Bluetooth
 or notification launch). `willPresentNotification` and
 `notificationResponse` come from `UNUserNotificationCenter`, whose
-delegate Lucent becomes at the first listener, forwarding to the app's
-([0087](decisions/0087-lucent-stands-in-front-of-the-apps-notification-delegate.md)).
+delegate Lucent becomes at the first listener, forwarding to the app's.
 Each listener has its event's own
 arguments and answer. Lucent's init adds the calls to a bare app's
 `AppDelegate.swift` and `SceneDelegate.swift`, each line ending in a
 `// lucent:forward` comment. In an Expo app, Lucent's subscriber gets
-them from Expo's `AppDelegate`. [T110](tasks.md#t110) adds the events
-only the Activity receives.
+them from Expo's `AppDelegate`.
 
 ## Pods, Gradle and Swift packages
 
@@ -814,7 +806,7 @@ A package's `lucent.json` adds its `ios.pods` (marked `# lucent.json`),
 The app adds a Swift package to its project but not its product to the
 app target: linked by both, a static package's symbols would be
 duplicated. A package's pod binds once installed; in Expo, `expo prebuild`
-stops at one not installed yet ([T141](tasks.md#t141)). Packages' Kotlin
+stops at one not installed yet. Packages' Kotlin
 and Java compile in the Lucent library too, the same sources Lucent binds.
 
 ## Android permissions
@@ -864,8 +856,8 @@ A package declares a C header in `lucent.json`, imported as
 - Header functions the declaration does not name bind when they need
   nothing; the rest are listed as not bound.
 
-Callbacks, variadic functions, C++ and cancellation are refused
-([T142](tasks.md#t142)).
+See [the extension contract](design/contracts.md#c-ext-typed-native-extensions)
+for C++ handles, callbacks and cancellation. Variadic functions are refused.
 
 ## Coverage
 
@@ -899,7 +891,6 @@ reason. Swift's Hashable, Equatable and Codable plumbing is counted apart.
 ## Shapes still refused
 
 Each is a diagnostic with its reason, and coverage counts it.
-[T112](tasks.md#t112) tracks the ones common libraries use.
 
 | Where           | Refused                                                                                                                                          |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -918,4 +909,4 @@ Each is a diagnostic with its reason, and coverage counts it.
 | Kotlin shims    | Generic members bounded by a projected type (`T : List<out R>`)                                                                                  |
 | Promise forms   | Completion handlers with several results; completion-handler promises on Android                                                                 |
 | Subclasses      | See [Subclassing](#subclassing)                                                                                                                  |
-| C extensions    | Callbacks, variadic functions, C++ ([T142](tasks.md#t142))                                                                                       |
+| C extensions    | Variadic functions                                                                                                                               |

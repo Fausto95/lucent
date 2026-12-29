@@ -51,11 +51,39 @@ export function ${name}(props: Props): ${root} {
   };
 }
 
+/** One setup, one command table and one platform-specific label per mount. */
+function shared(name: string, base: string): Record<string, string> {
+  const ios = name === "IosLabel" ? "NativeIosLabel" : "IosLabel";
+  const android = name === "AndroidLabel" ? "NativeAndroidLabel" : "AndroidLabel";
+  const component = `import { PLATFORM as platform } from "lucent:platform";
+import { expose, signal } from "lucent:ui";
+import { UILabel as ${ios} } from "lucent:ios/UIKit";
+import { TextView as ${android} } from "lucent:android/android.widget";
+
+export function ${name}(props: { title: string }) {
+  const count = signal(0);
+
+  expose({
+    increment: () => count.set(count.peek() + 1),
+    reset: () => count.set(0),
+    value: (): number => count.peek(),
+  });
+
+  if (platform === "ios") {
+    return <${ios} text={props.title + " " + count.get()} />;
+  } else {
+    return <${android} text={props.title + " " + count.get()} />;
+  }
+}
+`;
+  return { [`src/${base}.lucent.tsx`]: component };
+}
+
 /**
  * `lucent new view <Name>`: a component in src/, its declaration and each
  * platform's native views in a Flex.
  */
-export function run({ root, positionals, out }: Invocation): number {
+export function run({ root, flags, positionals, out }: Invocation): number {
   const t = out.theme;
   const [name] = positionals;
 
@@ -67,8 +95,16 @@ export function run({ root, positionals, out }: Invocation): number {
   }
 
   const base = fileName(name);
-  const written = files(name, base);
-  const existing = Object.keys(written).find((f) => fs.existsSync(path.join(root, f)));
+  const split = files(name, base);
+  const single = shared(name, base);
+  const written = flags.shared ? single : split;
+  // A shared module and a split declaration have the same Lucent identity.
+  const existing = [
+    ...Object.keys(split),
+    ...Object.keys(single),
+    `src/${base}.ios.lucent.ts`,
+    `src/${base}.android.lucent.ts`,
+  ].find((f) => fs.existsSync(path.join(root, f)));
   if (existing) {
     out.error(`${t.error(t.symbols.fail)} ${existing} exists; nothing was written`);
     return 1;

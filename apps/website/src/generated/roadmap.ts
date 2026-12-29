@@ -3,262 +3,84 @@
 /** From ROADMAP.md and docs/limitations.md. */
 export const milestones: { title: string; goal?: string; items: { status?: string; text: string }[] }[] = [
   {
-    "title": "Modules",
+    "title": "Native modules",
     "items": [
       {
         "status": "done",
-        "text": "Statements, classes, generics, unions, closures, generators, regular expressions and JSON."
+        "text": "Compile a checked subset of TypeScript into C++ and call exports through JSI."
       },
       {
         "status": "done",
-        "text": "`async` and `await` off the JS thread, `AbortSignal`, and JS callbacks and promises both ways."
+        "text": "Generate bindings from installed SDKs and report unsupported uses at the source."
       },
       {
         "status": "done",
-        "text": "Exported classes whose instances keep their identity in JavaScript."
-      },
-      {
-        "status": "done",
-        "text": "`bigint` of any size, with every native 64-bit integer as one."
-      },
-      {
-        "status": "done",
-        "text": "Events through `EventEmitter`, and hooks for listeners starting and for a module ending."
-      },
-      {
-        "status": "done",
-        "text": "`NativeBuffer` and moved `ArrayBuffer`s, which pass bytes without copying."
+        "text": "Package native dependencies and build platform-specific implementations."
       },
       {
         "status": "in progress",
-        "text": "Native handles, and memory-pressure hints for objects that hold native memory."
-      },
-      {
-        "status": "done",
-        "text": "Every typed array and `DataView`, copied, lent and moved as `Uint8Array` is."
-      },
-      {
-        "status": "done",
-        "text": "`null` kept apart from `undefined` in every container."
-      },
-      {
-        "status": "done",
-        "text": "JSON-shaped values through recursive union types."
-      },
-      {
-        "status": "done",
-        "text": "`setTimeout`, `setInterval` and `queueMicrotask`, on the context that calls them."
-      },
-      {
-        "status": "done",
-        "text": "Promise chaining and combinators, settled in JavaScript's microtask order."
-      },
-      {
-        "status": "done",
-        "text": "Web APIs: `TextEncoder`, `TextDecoder`, `atob`, `btoa`, `URL`, `URLSearchParams` and `crypto`'s random values."
-      },
-      {
-        "status": "done",
-        "text": "Classes that extend `EventEmitter`, so native objects have their own listeners."
+        "text": "Check fresh apps across the supported React Native and Expo versions."
       }
-    ],
-    "goal": "Write a module once in TypeScript, and call it from JavaScript as a native module."
-  },
-  {
-    "title": "Platform APIs",
-    "items": [
-      {
-        "status": "done",
-        "text": "SDK types read from your Xcode and Android SDK on first import, then cached."
-      },
-      {
-        "status": "done",
-        "text": "Swift-only and Kotlin-only APIs, such as StoreKit 2 and `Flow`, through generated code."
-      },
-      {
-        "status": "done",
-        "text": "Delegates, listeners, blocks and subclasses, with completion handlers as promises."
-      },
-      {
-        "status": "done",
-        "text": "OS version checks and main-thread-only APIs, checked at compile time."
-      },
-      {
-        "status": "done",
-        "text": "Pods, Gradle dependencies, Swift packages and C libraries."
-      },
-      {
-        "status": "done",
-        "text": "The current Activity and scene, activity results, permission requests and app lifecycle events."
-      },
-      {
-        "status": "done",
-        "text": "Opened URLs, push tokens, notifications and back presses, from the app delegate and Activity."
-      },
-      {
-        "status": "in progress",
-        "text": "Platform memory as JavaScript bytes without a copy, done for Android's `ByteBuffer`."
-      },
-      {
-        "status": "done",
-        "text": "Native needs declared by the app's own modules, and options a package leaves to the app."
-      },
-      {
-        "status": "in progress",
-        "text": "Privacy manifests, Android `<queries>` and Gradle plugins, declared by packages; the nightly fresh apps build them next."
-      },
-      {
-        "status": "later",
-        "text": "C++ libraries, and a package's own Kotlin and Java, typed in Lucent."
-      },
-      {
-        "status": "in progress",
-        "text": "Swift, Kotlin and C++ that call Lucent modules."
-      }
-    ],
-    "goal": "Call the iOS and Android SDKs, and the libraries an app links, directly from Lucent."
-  },
-  {
-    "title": "Execution modes",
-    "items": [
-      {
-        "status": "done",
-        "text": "Modules that don't import each other on threads of their own, which never block the main thread."
-      },
-      {
-        "status": "done",
-        "text": "`main()` for main-thread work, and `compute` for parallel work that shares no state."
-      },
-      {
-        "status": "done",
-        "text": "Swift `async` and Kotlin `suspend` APIs as promises, cancelled through `AbortSignal`."
-      },
-      {
-        "status": "done",
-        "text": "Channels that carry values between threads, bounded, with a drop policy."
-      },
-      {
-        "status": "in progress",
-        "text": "Executors, so platform callbacks run on a queue of their own."
-      },
-      {
-        "status": "next",
-        "text": "Module code that runs with no JavaScript runtime."
-      },
-      {
-        "status": "done",
-        "text": "Android services, receivers, workers and Fragments written as Lucent classes."
-      },
-      {
-        "status": "done",
-        "text": "iOS background tasks, registered by a package's launch module."
-      },
-      {
-        "status": "next",
-        "text": "Background downloads and silent pushes that start the app."
-      },
-      {
-        "status": "later",
-        "text": "iOS app extensions and widgets, with SwiftUI bodies."
-      },
-      {
-        "status": "later",
-        "text": "App Intents, Live Activities and Android widget bodies."
-      },
-      {
-        "status": "later",
-        "text": "Calls from worklet runtimes."
-      }
-    ],
-    "goal": "Lucent code runs wherever the platform calls it, on the thread it needs, with or without JavaScript."
+    ]
   },
   {
     "title": "Views",
     "items": [
       {
         "status": "done",
-        "text": "Components that render UIKit and Android views, in preview."
+        "text": "Generate Fabric components from TSX with reactive props, commands and events."
       },
       {
         "status": "done",
-        "text": "SwiftUI and Jetpack Compose bodies written as JSX, from your SDKs' declarations."
-      },
-      {
-        "status": "done",
-        "text": "Typed props, events, commands that answer, React children and sizing to content."
-      },
-      {
-        "status": "done",
-        "text": "Recycling, keyed lists and Yoga layout, and views that update while JavaScript is blocked."
-      },
-      {
-        "status": "done",
-        "text": "Instances of exported classes as props, such as a video player."
-      },
-      {
-        "status": "done",
-        "text": "React Native's own view props, such as `testID` and `onLayout`, inside Reanimated, Gesture Handler and react-native-screens."
-      },
-      {
-        "status": "later",
-        "text": "View controllers as component roots, such as `AVPlayerViewController`."
-      },
-      {
-        "status": "later",
-        "text": "A component's ref passed to a module function, as view capture needs."
-      }
-    ],
-    "goal": "Native views from Lucent components, rendered by React Native's Fabric."
-  },
-  {
-    "title": "Distribution and tooling",
-    "items": [
-      {
-        "status": "done",
-        "text": "`@lucent-lang/lucent` on npm, for bare and Expo apps, with autolinking and a config plugin."
-      },
-      {
-        "status": "done",
-        "text": "Lucent packages on npm, with `lucent.json` for their native needs, and an app's own for its modules' and the options packages leave it."
-      },
-      {
-        "status": "done",
-        "text": "Incremental builds, rebuilds as you edit, and Lucent's errors in the editor."
-      },
-      {
-        "status": "done",
-        "text": "Crashes and errors that point at `.lucent.ts` lines."
-      },
-      {
-        "status": "done",
-        "text": "A JavaScript `lucent:core`, so Jest and Vitest run shared modules."
-      },
-      {
-        "status": "done",
-        "text": "Performance budgets for calls, kernels and size, checked in CI."
+        "text": "Start from one shared setup or separate platform implementations."
       },
       {
         "status": "in progress",
-        "text": "React Native 0.86 to 0.88 and Expo SDK 57 and 58, with fresh apps built nightly."
+        "text": "Exercise remounts, recycling, cancellation and nested layouts on both platforms."
       },
       {
-        "status": "done",
-        "text": "iOS builds from Xcode alone, and a package's pods in Expo apps."
-      },
+        "status": "next",
+        "text": "Validate camera preview, accessibility and frame pacing on physical devices."
+      }
+    ]
+  },
+  {
+    "title": "Build and runtime performance",
+    "items": [
       {
         "status": "done",
-        "text": "A web target for shared modules, with web twins for platform code."
+        "text": "Compare compiler output after the same edits in two checkouts."
       },
       {
-        "status": "done",
-        "text": "Monorepos, upgrades and Release builds, tested as a matrix."
+        "status": "in progress",
+        "text": "Reduce repeated compilation work and track latency across the distribution."
+      },
+      {
+        "status": "in progress",
+        "text": "Measure subscription, update and teardown costs independently."
+      },
+      {
+        "status": "next",
+        "text": "Prove safe buffer lifetimes across helper calls before extending borrowing."
+      }
+    ]
+  },
+  {
+    "title": "Developer tools and experiments",
+    "items": [
+      {
+        "status": "next",
+        "text": "Inspect native updates, resources and cancelled work from the development tools."
+      },
+      {
+        "status": "next",
+        "text": "Evaluate native stream aggregation, interactive previews and animation scheduling."
       },
       {
         "status": "later",
-        "text": "Reference ports, benchmarks against Nitro and Expo Modules, and migration guides."
+        "text": "Evaluate another backend only against a measured bottleneck and equivalent output."
       }
-    ],
-    "goal": "Build and ship Lucent modules and packages like any React Native library."
+    ]
   }
 ];
 
@@ -266,20 +88,21 @@ export const limitations: { title: string; items: string[] }[] = [
   {
     "title": "Views",
     "items": [
-      "Views are in preview: their API may change before the view gate closes.",
+      "Views are in preview. Their API may change.",
+      "Aborting a command request rejects the caller’s promise. The native scope cancels work registered during the initial call. A vendor SDK can continue work that has no cancellation hook. After an `await`, pass a signal to cancel new operations.",
       "An instance can't be an event's argument or a command's.",
       "The check of an instance's members follows them through its class, the classes around it and the interfaces they implement. A use through another structural type, or a spread, isn't seen.",
-      "A component inside Reanimated's animated views, Gesture Handler's detectors or react-native-screens' screens is untested ([T121](https://github.com/Fausto95/lucent/blob/main/docs/tasks.md#t121)).",
-      "A component's code presents from its view controller only before its first `await`. After it, `present` shows from the scene's top controller, and outlives the component unless a signal stops it ([T122](https://github.com/Fausto95/lucent/blob/main/docs/tasks.md#t122)).",
+      "A component inside Reanimated's animated views, Gesture Handler's detectors or react-native-screens' screens is untested.",
+      "A component's code presents from its view controller only before its first `await`. After it, `present` shows from the scene's top controller, and outlives the component unless a signal stops it.",
       "Android pools component views only when the app turns on React Native's `enableViewRecycling`. iOS always recycles them.",
       "Intrinsic sizes and slot insets wait for the JavaScript thread to apply them, which takes one layout when it is idle. A component shows its previous size, zero at mount, until then.",
       "A native change no code of the mount makes keeps the old size on iOS, and on Android when it asks for no layout. Locale isn't an input of a measurement.",
-      "Android's component shell doesn't draw React Native's borders. Views made after setup take the hosting view's themed context on a desktop JVM, not yet run on the emulator ([T125](https://github.com/Fausto95/lucent/blob/main/docs/tasks.md#t125)).",
+      "Android's component shell doesn't draw React Native's borders. Views made after setup take the hosting view's themed context on a desktop JVM, not yet run on the emulator.",
       "A slot inside a native scroll view doesn't scroll with it. Transforms between the host and a slot are ignored, and `removeClippedSubviews` doesn't apply to slots.",
       "Android mounts each commit, unless the app turns on `enableAccumulatedUpdatesInRawPropsAndroid`.",
       "A `Flex` inside a stack view sized by Auto Layout has no intrinsic size.",
       "Absolute children of a padded component follow React Native's padding-box rule relative to the slot. A fixed-size slot inside a component sized by its children is bounded at three reports.",
-      "A helper view shows no list of its own yet ([T123](https://github.com/Fausto95/lucent/blob/main/docs/tasks.md#t123)).",
+      "A helper view shows no list of its own yet.",
       "SwiftUI: a static value named like a method (`Animation.easeInOut`) is left out, so write the call. Only closed ranges (`a...b`) are mapped, content conditions must be `boolean`, and `Int(x)` traps on NaN or infinity.",
       "SwiftUI: a two-value `onChange` closure doesn't type-check, because TypeScript tries the one-value overload first.",
       "SwiftUI: a member newer than the app's oldest iOS is LUCENT3024, since a body checks no availability.",
@@ -295,11 +118,11 @@ export const limitations: { title: string; items: string[] }[] = [
     "items": [
       "Reference cycles are not collected (see [Not planned](https://github.com/Fausto95/lucent/blob/main/ROADMAP.md#not-planned)): break them with `WeakRef`, or key what one side holds in a `WeakMap`.",
       "A Lucent class implementing a Swift protocol can't implement its subscript requirements (`LUCENT1005`): write the conforming type in Swift.",
-      "A module's Swift extensions of another module's Swift types (not its Objective-C classes) are not bound ([T112](https://github.com/Fausto95/lucent/blob/main/docs/tasks.md#t112)).",
+      "A module's Swift extensions of another module's Swift types (not its Objective-C classes) are not bound.",
       "A `WeakMap` value that holds its own key keeps it, and the entry, for as long as the map lives. An SDK object's entry outlives its key until the table next doubles, its value with it. A `FinalizationRegistry` still refuses SDK objects as targets.",
       "`new AggregateError` is refused (`LUCENT1003`). Read the `errors` of the one `Promise.any` rejects with as `e.errors as Error[]`, since TypeScript types them `any`.",
       "`crypto.subtle` is not available, nor are `URL.createObjectURL` and `URLPattern`. `TextDecoder` decodes UTF-8 only: another encoding's label is `LUCENT1003`, or a `RangeError` when computed. Its options are written in the call.",
-      "Refused built-ins give `LUCENT1003` unless noted. They include `normalize()`, `locales` and `options` arguments, a cause that isn't an `Error`, a replacer function for `JSON.stringify`, resizable `ArrayBuffer`s and `new Proxy` ([T106](https://github.com/Fausto95/lucent/blob/main/docs/tasks.md#t106) lifts some).",
+      "Refused built-ins give `LUCENT1003` unless noted. They include `normalize()`, `locales` and `options` arguments, a cause that isn't an `Error`, a replacer function for `JSON.stringify`, resizable `ArrayBuffer`s and `new Proxy`.",
       "Spread into an SDK call is refused (`LUCENT1001`), and so is `for…of` over a tuple (`LUCENT1009`). An async generator's `yield*` takes an iterable, not another async generator; its `throw()` and `next(value)` are refused (`LUCENT1003`), and so are its `yield`'s value and `return v` (`LUCENT1001`). A generator's `yield*` into another that takes values of another type, or yields other elements, is `LUCENT1001`.",
       "Where `TNext` leaves out `undefined`, a generator's `next()` without a value gives its `yield` the type's default. An object throws `TypeError`. A step's value after the result was reported is the same.",
       "Decorators give `LUCENT1005`, and default exports `LUCENT3003`.",
@@ -313,24 +136,24 @@ export const limitations: { title: string; items: string[] }[] = [
       "An Android class the OS makes reaches its base's members only once its constructor returns, and `lucent build` doesn't check that a manifest component's `class` names one.",
       "A component whose Android root is a `Fragment` shows nothing in a `Modal`: the Activity's `FragmentManager` puts fragments in its own window only.",
       "After `expo prebuild` without an iOS build (on Linux, or before `pod install`), an app with components builds twice on Android. Prebuild lists components from the iOS build, and the first Gradle build reads that list before it writes it.",
-      "In app extension code, `LUCENT3018` refuses Lucent's own `present()`, `onAppEvent()` and `onSceneEvent()`. It doesn't refuse the SDK's APIs marked unavailable there yet (`NS_EXTENSION_UNAVAILABLE_IOS`, as `UIApplication.shared` is). The SDK's symbol graphs don't carry the marks, so Xcode refuses such a call when it builds the extension ([T133](https://github.com/Fausto95/lucent/blob/main/docs/tasks.md#t133)).",
-      "App extensions aren't run on a simulator yet ([T133](https://github.com/Fausto95/lucent/blob/main/docs/tasks.md#t133)). A widget whose `timeline()` fails shows its placeholder's entry until WidgetKit asks again, in 15 minutes. A component's SwiftUI body shows no `Date`: only a widget's does. On iOS, a launch module's `BGTaskScheduler` handler runs without JavaScript. Relaunches for background URL sessions aren't checked yet ([T137](https://github.com/Fausto95/lucent/blob/main/docs/tasks.md#t137)). A silent push starts the ended app on the simulator, but as a background fetch. The simulator hands it to `performFetch`, with no `userInfo` (FB7625283), so no device run checks a `remoteNotification` listener's payload.",
+      "In app extension code, `LUCENT3018` refuses Lucent's own `present()`, `onAppEvent()` and `onSceneEvent()`. It doesn't refuse the SDK's APIs marked unavailable there yet (`NS_EXTENSION_UNAVAILABLE_IOS`, as `UIApplication.shared` is). The SDK's symbol graphs don't carry the marks, so Xcode refuses such a call when it builds the extension.",
+      "App extensions aren't run on a simulator yet. A widget whose `timeline()` fails shows its placeholder's entry until WidgetKit asks again, in 15 minutes. A component's SwiftUI body shows no `Date`: only a widget's does. On iOS, a launch module's `BGTaskScheduler` handler runs without JavaScript. Relaunches for background URL sessions aren't checked yet. A silent push starts the ended app on the simulator, but as a background fetch. The simulator hands it to `performFetch`, with no `userInfo` (FB7625283), so no device run checks a `remoteNotification` listener's payload.",
       "Launch modules start module state, so every module's top level runs at launch, not only theirs.",
-      "An object goes on an executor only if its class does nothing else. It is made only in `on()`, isn't exported, extends no class and keeps `this` to itself. So a subclass of an SDK class can't go on one ([T109](https://github.com/Fausto95/lucent/blob/main/docs/tasks.md#t109)).",
-      "A worklet runtime's async calls and later callbacks need the scheduler its creator gives with `Host::attach`, and no adapter for `react-native-worklets` gives one yet. Until then its async calls reject with `NotSupportedError` ([T134](https://github.com/Fausto95/lucent/blob/main/docs/tasks.md#t134)).",
+      "An object goes on an executor only if its class does nothing else. It is made only in `on()`, isn't exported, extends no class and keeps `this` to itself. So a subclass of an SDK class can't go on one.",
+      "A worklet runtime's async calls and later callbacks need the scheduler its creator gives with `Host::attach`, and no adapter for `react-native-worklets` gives one yet. Until then its async calls reject with `NotSupportedError`.",
       "A delegate that must answer on the main thread waits for the job that holds its module's actor. Calls that nest two packages' actors in a cycle throw `Lucent: deadlock` rather than hang.",
-      "A `UNUserNotificationCenter` delegate the app sets after a module first listens for notifications replaces Lucent's, so modules hear none after it ([T110](https://github.com/Fausto95/lucent/blob/main/docs/tasks.md#t110)).",
-      "On Android, an Activity that isn't AndroidX's `ComponentActivity` reports no configuration change, leave hint or back press, nor a new intent outside React Native's ([T110](https://github.com/Fausto95/lucent/blob/main/docs/tasks.md#t110)).",
-      "Swift's `Data` and `NSData` cross into Lucent as a copy, so a file's or a response's bytes reach JavaScript after one copy ([T108](https://github.com/Fausto95/lucent/blob/main/docs/tasks.md#t108)).",
+      "A `UNUserNotificationCenter` delegate the app sets after a module first listens for notifications replaces Lucent's, so modules hear none after it.",
+      "On Android, an Activity that isn't AndroidX's `ComponentActivity` reports no configuration change, leave hint or back press, nor a new intent outside React Native's.",
+      "Swift's `Data` and `NSData` cross into Lucent as a copy, so a file's or a response's bytes reach JavaScript after one copy.",
       "On Android API 24 and 25, a Java default method that Lucent doesn't implement returns its zero value, and the reason is logged.",
       "A Lucent package's pod binds once installed. In a bare app, the first `lucent build` that meets it declares it in the podspec and fails with LUCENT3004 naming the pod. After `pod install`, it binds.",
       "A pod binds through the module it defines: `DEFINES_MODULE`, modular headers, a prebuilt framework, or `use_frameworks!`.",
       "An Android app with product flavors binds the libraries of its first debug variant by name. A library only another flavor depends on can't be bound.",
-      "An extension's callback takes no bytes, handles, objects or structs and returns no string. A call is cancelled only through the flag its signal sets, which C must poll ([T142](https://github.com/Fausto95/lucent/blob/main/docs/tasks.md#t142)). A C++ header's class templates, classes with a base, abstract classes and public data members aren't bound. Neither are its C++ functions outside a class.",
+      "An extension's callback takes no bytes, handles, objects or structs and returns no string. A call is cancelled only through the flag its signal sets, which C must poll. A C++ header's class templates, classes with a base, abstract classes and public data members aren't bound. Neither are its C++ functions outside a class.",
       "Lucent compiles a package's Kotlin and Java without the app's `R` class or Kotlin compiler plugins (Compose, serialization). Sources that need them don't bind.",
       "On the web, a module that imports platform code, even behind a `PLATFORM` test, needs a web twin, and views aren't available. A twin can't conform to an enum its module declares, which TypeScript compares by name.",
       "Tracing records allocations for native buffers only, and its buffer uses one mutex: fine for debugging, not for continuous production use.",
-      "Swift calling a module's exports gets a record as a `Dictionary`, which keeps no key order ([T114](https://github.com/Fausto95/lucent/blob/main/docs/tasks.md#t114))."
+      "Swift calling a module's exports gets a record as a `Dictionary`, which keeps no key order."
     ]
   }
 ];

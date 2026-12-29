@@ -184,6 +184,18 @@ let connected = false;
 // Where this runtime's request ids start, from the native host: an id
 // names the runtime that sent it (0 from a host that gives none).
 let requestBase = 0;
+let controlRequest;
+
+// Whichever path wins owns cleanup, including synchronous dispatch failures.
+function takeRequest(id) {
+  const request = pending.get(id);
+  if (!request) return;
+  pending.delete(id);
+  request.mount.delete(id);
+  if (request.control) request.control(id, false);
+  if (request.unfollow) request.unfollow();
+  return request;
+}
 
 /**
  * Settles request `id`: rejects it with `error` (a message) unless that is
@@ -192,12 +204,8 @@ let requestBase = 0;
  * on the JavaScript thread.
  */
 function settleRequest(id, error, value) {
-  const request = pending.get(id);
+  const request = takeRequest(id);
   if (!request) return;
-
-  pending.delete(id);
-  request.mount.delete(id);
-  request.unfollow();
 
   if (error === null || error === undefined) request.resolve(value);
   else request.reject(new Error(`Lucent: ${error}`));
@@ -211,7 +219,9 @@ function connect(ReactNative) {
   if (!host || typeof host.__lucentViewRequests !== "function")
     throw nativeMismatch("answer view commands");
 
-  const base = host.__lucentViewRequests(settleRequest);
+  const base = host.__lucentViewRequests(settleRequest, (control) => {
+    controlRequest = control;
+  });
   requestBase = typeof base === "number" ? base : 0;
   connected = true;
 }
@@ -252,20 +262,33 @@ function commandsOf(config, host, mount, native, ReactNative) {
 
             connect(ReactNative);
 
-            // The answer comes in a later turn of the JavaScript thread, after the id is pending.
-            const id = requestBase + ++lastRequest;
-            native[command.name](host.current, id, ...encoded(args));
-
-            const abort = () => {
-              if (!pending.delete(id)) return;
-              mount.delete(id);
-              reject(aborted(signal, where));
-            };
-            if (signal) signal.addEventListener("abort", abort, { once: true });
-            const unfollow = () => signal && signal.removeEventListener("abort", abort);
-
-            pending.set(id, { resolve, reject, mount, unfollow });
+            // Encoding may read user-defined getters. Check the mount and
+            // signal again before registering or dispatching anything.
+            const values = encoded(args);
+            if (!host.current) throw unmounted();
+            if (signal && signal.aborted) throw aborted(signal, where);
+            const control = signal && controlRequest;
+            if (lastRequest >= 0x7fffffff)
+              throw new RangeError("Lucent view request ids exhausted");
+            const id = requestBase + ++lastRequest + (control ? 0x80000000 : 0);
+            if (control) control(id, true);
+            const entry = { resolve, reject, mount, unfollow: undefined, control };
+            pending.set(id, entry);
             mount.add(id);
+            try {
+              if (signal) {
+                const abort = () => {
+                  if (takeRequest(id)) reject(aborted(signal, where));
+                };
+                entry.unfollow = () => signal.removeEventListener("abort", abort);
+                signal.addEventListener("abort", abort, { once: true });
+                if (!pending.has(id)) return;
+              }
+              native[command.name](host.current, id, ...values);
+            } catch (error) {
+              takeRequest(id);
+              throw error;
+            }
           })
       : (...args) => {
           if (!host.current) throw unmounted();
@@ -280,10 +303,8 @@ function commandsOf(config, host, mount, native, ReactNative) {
 /** Rejects the requests a mount left unanswered: its unmount cancelled them. */
 function abandon(config, mount) {
   for (const id of mount) {
-    const request = pending.get(id);
-    pending.delete(id);
+    const request = takeRequest(id);
     if (!request) continue;
-    request.unfollow();
     request.reject(
       named("AbortError", `Lucent: ${config.displayName} unmounted before answering.`),
     );

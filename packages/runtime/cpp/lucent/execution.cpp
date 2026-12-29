@@ -10,6 +10,8 @@
 #include <dlfcn.h>
 #endif
 
+#include <cmath>
+#include <map>
 #include <mutex>
 #include <stdexcept>
 #include <system_error>
@@ -406,8 +408,78 @@ std::shared_ptr<Scope> moduleScope(ExecutionContext& actor) {
   return goneScope();
 }
 
+namespace {
+
+struct ViewRequest {
+  std::weak_ptr<Scope> host;
+  Scope::CleanupId cleanup = 0;
+  std::shared_ptr<Scope> work;
+};
+
+struct ViewRequests {
+  std::mutex mutex;
+  std::map<double, ViewRequest> pending;
+};
+
+ViewRequests& viewRequests() {
+  static auto* requests = new ViewRequests;
+  return *requests;
+}
+
+thread_local std::shared_ptr<Scope> viewWork;
+
+}  // namespace
+
+ViewWork::ViewWork(std::shared_ptr<Scope> scope) : previous_(std::exchange(viewWork, std::move(scope))) {}
+ViewWork::~ViewWork() { viewWork = std::move(previous_); }
+
+void reserveViewRequest(double id, const std::shared_ptr<Scope>& host) {
+  auto& r = viewRequests();
+  {
+    std::lock_guard lock(r.mutex);
+    if (!r.pending.try_emplace(id, ViewRequest{host, 0, {}}).second)
+      throw std::invalid_argument("duplicate view request");
+  }
+  // Registration can immediately invoke the callback on a disposed host.
+  auto cleanup = host->onDispose([id] { endViewRequest(id); });
+  {
+    std::lock_guard lock(r.mutex);
+    if (auto it = r.pending.find(id); it != r.pending.end()) {
+      it->second.cleanup = cleanup;
+      return;
+    }
+  }
+  host->remove(cleanup);
+}
+
+void endViewRequest(double id) {
+  auto& r = viewRequests();
+  ViewRequest request;
+  {
+    std::lock_guard lock(r.mutex);
+    auto entry = r.pending.extract(id);
+    if (!entry) return;
+    request = std::move(entry.mapped());
+  }
+  if (auto host = request.host.lock()) host->remove(request.cleanup);
+  if (request.work) {
+    if (auto error = request.work->dispose()) reportUncaught(error, "view request");
+  }
+}
+
+std::shared_ptr<Scope> beginViewRequest(double id, const std::shared_ptr<Scope>& mount) {
+  if (std::fmod(id, 4294967296.0) < 2147483648.0) return mount;
+  if (!std::isfinite(id)) return {};
+  auto& r = viewRequests();
+  std::lock_guard lock(r.mutex);
+  auto it = r.pending.find(id);
+  if (it == r.pending.end() || it->second.work) return {};  // Already aborted or dispatched.
+  return it->second.work = Scope::create(mount->runtime(), mount);
+}
+
 std::shared_ptr<Scope> ownedScope(const ContextRef& owner) {
   ExecutionContext& context = ExecutionContext::of(owner);
+  if (viewWork && &context == &ExecutionContext::main()) return viewWork;
   return context.isActor() ? moduleScope(context) : context.root();
 }
 

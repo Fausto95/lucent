@@ -31,6 +31,22 @@ export const commands: CommandSpec[] = [
     load: () => import("./commands/build.ts"),
   },
   {
+    name: "inspect",
+    json: true,
+    summary: "Show view contracts, permissions and byte conversions at each native boundary",
+    flags: [
+      { name: "platforms", value: "list", description: "Targets to inspect (ios, android, host)" },
+    ],
+    load: () => import("./commands/inspect.ts"),
+  },
+  {
+    name: "preview",
+    json: true,
+    summary: "Run a trusted standalone Lucent function as JavaScript with JSON arguments",
+    flags: [],
+    load: () => import("./commands/preview.ts"),
+  },
+  {
     name: "check",
     json: "check",
     summary: "Type-check and validate every module without writing anything",
@@ -133,7 +149,12 @@ export const commands: CommandSpec[] = [
     json: "new",
     summary:
       "Scaffold a component in src/: its declaration, and each platform's native views in a Flex",
-    flags: [],
+    flags: [
+      {
+        name: "shared",
+        description: "Use one .lucent.tsx setup with shared state and ref commands",
+      },
+    ],
     load: () => import("./commands/new-view.ts"),
   },
   {

@@ -540,6 +540,36 @@ static void computedCycles() {
   CHECK(error == "RangeError: A computed value reads itself");
 }
 
+/// Remove readers across compactions, then grow the same source again.
+static void manyReaders() {
+  onUi([] {
+    auto g = ui::Graph::create();
+    auto s = ui::signal(g, 0.0);
+    std::vector<ui::Effect> effects;
+    std::vector<int> log;
+    for (int round = 0; round < 3; ++round) {
+      for (int i = 0; i < 1024; ++i) {
+        const int id = static_cast<int>(effects.size());
+        effects.push_back(ui::effect(g, [s, &log, id] {
+          s.get();
+          log.push_back(id);
+        }));
+      }
+      for (int stride : {3, 2, 1}) {
+        for (size_t i = 0; i + 10 < effects.size(); i += stride) effects[i].dispose();
+        std::vector<int> expected;
+        for (size_t i = 0; i < effects.size(); ++i)
+          if (!effects[i].disposed()) expected.push_back(static_cast<int>(i));
+        log.clear();
+        s.set(s.get() + 1);
+        CHECK(log == expected);
+      }
+    }
+    g->dispose();
+    return true;
+  });
+}
+
 /// Effects live as long as their scope, whether or not their handle is kept;
 /// disposing the graph ends those made outside any mount.
 static void effectsLiveWithTheirScope() {
@@ -835,6 +865,7 @@ int main(int argc, char** argv) {
   optionalsAndCustomEquality();
   computedCycles();
   effectsLiveWithTheirScope();
+  manyReaders();
   disposedFromAnotherThread();
   errorsSayWhere();
   reportedUncaughtByDefault();
