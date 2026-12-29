@@ -11,22 +11,10 @@ each contract as the code implements it today. The design is
 
 ## How contracts change
 
-- Each contract has a name and a version, which code cites
-  (`C-BUFFER v1.4`). An interface several parts implement is written here
-  before they implement it ("Contracts first" in
-  [tasks.md](../tasks.md#requirements)).
-- The commit that changes a contract's code changes its text and version:
-  the minor version for an additive change, the major version for one
-  consumers must follow, whose changeset says how to migrate.
-- A **Planned** note names the open task that will change a contract.
-- An interface written before its code is marked **Proposed**, with the
-  task that implements it, until that code merges. This keeps contracts
-  first: the entry-point ABI ([T130](../tasks.md#t130),
-  [T114](../tasks.md#t114)) and new `lucent.json` fields (`launch`,
-  `components[].class`) start here as proposals.
-- History is in git; this file at commit `1f72821d` holds every earlier
-  revision. Where code and text disagree, the code runs and the text has a
-  bug.
+- Change the interface, its consumers and its tests together.
+- Bump the minor version for an additive change. For an incompatible
+  change, bump the major version and include migration steps in the changeset.
+- Keep proposals in pull requests. The sections below describe implemented interfaces.
 
 ## Summary
 
@@ -86,7 +74,7 @@ These hold for every contract.
 The no-catalog rule allows a fixed set of names: language, ABI and
 platform fundamentals, which no metadata describes. This table lists every
 platform name that the compiler, bindgen, codegen, the runtime, the Metro
-and TypeScript plugins and the CLI say ([T152](../tasks.md#t152)).
+and TypeScript plugins and the CLI say.
 
 `scripts/platform-names.ts` finds them in code and strings, but not in
 comments, imports or the diagnostics' explanations. It looks for Apple's
@@ -119,7 +107,7 @@ instead.
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `kotlin.Any`, `kotlin.Nothing`, `kotlin.Unit`, `kotlin.Boolean`, `kotlin.Byte`, `kotlin.Char`, `kotlin.Short`, `kotlin.Int`, `kotlin.Long`, `kotlin.Float`, `kotlin.Double`, `kotlin.Number`, `kotlin.String`, `kotlin.CharSequence`, `kotlin.*Array`, `kotlin.Comparable`, `kotlin.Enum`, `kotlin.Annotation`, `kotlin.Throwable`, `kotlin.Cloneable`, `kotlin.Function`, `kotlin.jvm.functions.Function`, `kotlin.reflect.KFunction`, `kotlin.collections.*`, `java.lang`, `java.lang.*`, `java.util.List`, `java.util.Map`, `java.util.Map.Entry` | `bindgen/src/android.ts`, `bindgen/src/kotlin*.ts`, `compiler/src/emit/{kotlin,kotlin-exports,native}.ts`, `compiler/src/sdk/{dts,schema}.ts`                                                          | language | Kotlin's built-in types and the Java classes Kotlin maps them to (`kotlin.Int` is `int`, a lambda a `FunctionN`): a JVM signature's values. `using` disposes a `java.lang.AutoCloseable`.                                                      |
 | `kotlin.Metadata`, `kotlin.Deprecated`, `kotlin.RequiresOptIn`, `kotlin.ExtensionFunctionType`, `org.jetbrains.annotations.*`                                                                                                                                                                                                                                                                                                                                                                                                                        | `bindgen/src/android.ts`, `bindgen/src/kotlin*.ts`                                                                                                                                                     | language | What Kotlin writes in the classes it compiles: their metadata, deprecations, opt-in markers and extension function types, and their Java signatures' nullability.                                                                              |
-| `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler`, `org.jetbrains.kotlin.android`                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `bindgen/src/jvm-sources.ts`, `runtime/native/android/build.gradle`                                                                                                                                    | language | Kotlin's compiler: its entry point, which builds a package's Kotlin (decision 0132), and its Gradle plugin, which builds the runtime's.                                                                                                        |
+| `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler`, `org.jetbrains.kotlin.android`                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `bindgen/src/jvm-sources.ts`, `runtime/native/android/build.gradle`                                                                                                                                    | language | Kotlin's compiler: its entry point, which builds a package's Kotlin, and its Gradle plugin, which builds the runtime's.                                                                                                                        |
 | `groovy.json.JsonOutput`, `org.gradle.api.*`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `lucent/gradle/*.gradle`                                                                                                                                                                               | language | Gradle's API and Groovy's JSON, which the classpath script records an app's resolved classpath with.                                                                                                                                           |
 | `java.*`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `runtime/native/android/**`, `runtime/cpp/lucent/platform/{android,android_activity,android_debug}.cpp`, `runtime/cpp/lucent/platform/compose.h`, `runtime/cpp/rn/LucentViewsAndroid.cpp`              | language | Java's standard library in the runtime's Java and through JNI: boxes, strings, collections, exceptions, buffers, runnables, class loaders, reflection and proxies.                                                                             |
 | `CFAbsoluteTime`, `CFArray*`, `CFBoolean*`, `CFData*`, `CFDictionary*`, `CFIndex`, `CFNumber*`, `CFString*`, `CFTimeInterval`, `CFTypeRef`, `CGFloat`, `NSData`, `NSDate`, `NSError`, `NSInteger`, `NSObject`, `NSString`, `NSTimeInterval`, `NSZone`                                                                                                                                                                                                                                                                                                | `bindgen/src/*.ts`                                                                                                                                                                                     | language | The Foundation and Core Foundation types Swift and Objective-C bridge to values, and Apple's integer, float and time types. `NSObject` is the root class, `NSError` a throwing method's out-parameter, and `NSZone` has no value.              |
@@ -325,8 +313,7 @@ Member-level refusal rules, each a general rule that names no library:
 
 `associated-types` refuses a protocol's static members, and its members
 whose closures take or give its associated types. Other members are
-called on the value opened as the type conforming
-([0114](../decisions/0114-a-protocols-member-is-called-on-its-value-opened.md)).
+called on the value opened as the type conforming.
 
 `SdkModuleSchema.form: "source"` marks a module generated Swift or Kotlin
 calls as its own language would: SwiftUI's views, modifiers and values,
@@ -490,13 +477,6 @@ takes an `AnalysisInput`: `checker`, `modules`, `platform?`, `native?`,
 | `escapes(symbol)`                                | How a variable's value outlives its unit. Backs LUCENT3030.                                             |
 | `mainState()`                                    | Top-level variables only `main`-owned units use, holding plain or native values or collections of them. |
 
-### Planned
-
-- [T120](../tasks.md#t120): `mainState` extends to instance members only
-  main-thread code touches.
-- [T106](../tasks.md#t106): a generator's `yield` value, its `return v`
-  and `throw()`.
-
 ## C-EXEC: execution identities, scopes and operations
 
 **Version: v1.15.** The runtime's model of who owns work and where it runs,
@@ -625,17 +605,17 @@ Module code's work belongs to the JavaScript runtime it runs for. A reload
 cancels that runtime's work only, and two React Native instances keep
 their own.
 
-| Part                               | Contract                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RuntimeWork`                      | A runtime's work, a scope per actor; `Host` and `NativeCall` implement it. `attachRuntime(id, work)`, `detachRuntime(id)`, ids from `newRuntimeId()`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `RuntimeEntry`, `currentRuntime()` | A thread runs for the runtime whose call it is in; posts carry it. Elsewhere: the last attached live JavaScript runtime, else the last attached.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `moduleScope()`                    | That runtime's scope on the calling actor; the actor's root with none attached; disposed once its runtime is torn down.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `ownedScope(owner)`                | Where promise-returning APIs register work: an actor's module scope, or another context's root.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `onDestroy(hook)` (`hooks.h`)      | Registers under the current generation. `runDestroyHooks(generation)` runs them last first, each holding its actor, as it ends. A throw is reported.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Module state (`native_root.h`)     | The process's, in generations (0090). `ensureModuleState(init)` starts one when none lasts; `endModuleStateUnlessHeld` ends it in the last runtime's teardown, unless a `ModuleStateHold` holds it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `NativeCall`                       | A native call's work: a runtime of its own, never the default, no JavaScript runtime to `otherRuntimes`. Holds module state; `end()` disposes its scopes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Entry points (`entries.h`, 0091)   | `lucent_<module>_<export>` in the generated `lucent_entries.h`. `entries::call` and `callAsync` run one as a `NativeCall` that starts state with `lucent_app::initModules`; the error goes to the caller; what Lucent passes lasts until the thread's next entry, or the completion's return. An optional, array, record or platform object is a `lucent_value` (0116), converted by `numberIn`, `arrayIn<T>(…)`, `optionalOut(…)` and the like; a wrong kind is a TypeError; `nativeIn` and `nativeOut` are the platform's. An exported class's instance is a `lucent_object` (`adopt`, `instanceIn<T>`), owned by the caller an entry gives it to until `lucent_release`. |
-| Launch (`entries.h`, 0092)         | `lucent_launch()`, which iOS's `LucentAppDelegate` calls first, and Android's `LucentInitializer` through `LucentLaunch.launch()` once it loaded `appmodules` (0095): with launch modules, `entries::launch` starts state on the main thread once and holds it for the process; without, nothing.                                                                                                                                                                                                                                                                                                                                                                           |
+| Part                               | Contract                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RuntimeWork`                      | A runtime's work, a scope per actor; `Host` and `NativeCall` implement it. `attachRuntime(id, work)`, `detachRuntime(id)`, ids from `newRuntimeId()`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `RuntimeEntry`, `currentRuntime()` | A thread runs for the runtime whose call it is in; posts carry it. Elsewhere: the last attached live JavaScript runtime, else the last attached.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `moduleScope()`                    | That runtime's scope on the calling actor; the actor's root with none attached; disposed once its runtime is torn down.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `ownedScope(owner)`                | Where promise-returning APIs register work: an actor's module scope, or another context's root.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `onDestroy(hook)` (`hooks.h`)      | Registers under the current generation. `runDestroyHooks(generation)` runs them last first, each holding its actor, as it ends. A throw is reported.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Module state (`native_root.h`)     | The process's, in generations. `ensureModuleState(init)` starts one when none lasts; `endModuleStateUnlessHeld` ends it in the last runtime's teardown, unless a `ModuleStateHold` holds it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `NativeCall`                       | A native call's work: a runtime of its own, never the default, no JavaScript runtime to `otherRuntimes`. Holds module state; `end()` disposes its scopes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Entry points (`entries.h`)         | `lucent_<module>_<export>` in the generated `lucent_entries.h`. `entries::call` and `callAsync` run one as a `NativeCall` that starts state with `lucent_app::initModules`; the error goes to the caller; what Lucent passes lasts until the thread's next entry, or the completion's return. An optional, array, record or platform object is a `lucent_value`, converted by `numberIn`, `arrayIn<T>(…)`, `optionalOut(…)` and the like; a wrong kind is a TypeError; `nativeIn` and `nativeOut` are the platform's. An exported class's instance is a `lucent_object` (`adopt`, `instanceIn<T>`), owned by the caller an entry gives it to until `lucent_release`. |
+| Launch (`entries.h`)               | `lucent_launch()`, which iOS's `LucentAppDelegate` calls first, and Android's `LucentInitializer` through `LucentLaunch.launch()` once it loaded `appmodules`: with launch modules, `entries::launch` starts state on the main thread once and holds it for the process; without, nothing.                                                                                                                                                                                                                                                                                                                                                                           |
 
 ### Promises, references and resources
 
@@ -737,22 +717,6 @@ reports.
 | `FetchAnswers`                    | Each `reply()` answers once; `done` runs once, when all answered after `close()`, or at `expire()` with what came.                                                                                                                                                                                                        |
 | Lucent API                        | `onAppEvent` from `lucent:ios` with `openURL`, `userActivity`, `shortcutItem`, `pushToken`, `pushTokenFailed`, `remoteNotification`, `backgroundFetch`, `backgroundURLSession`, `supportedInterfaceOrientations`, `relaunched`; `willPresentNotification` and `notificationResponse` from Lucent's notification delegate. |
 
-### Planned
-
-- [T104](../tasks.md#t104): `setTimeout`, `setInterval` and
-  `queueMicrotask` on the calling context, cleared at teardown as
-  `onDestroy` hooks run.
-- [T110](../tasks.md#t110): apps' delegates call `LucentAppDelegate`, an
-  Expo subscriber or `lucent init`'s lines. Android's back,
-  configuration, new intent and user-leave events come through androidx's
-  listeners where module code can reach them, and the subscriber covers
-  the rest
-  ([decision 0076](../decisions/0076-an-app-delegate-and-activity-subscriber.md)).
-- [T130](../tasks.md#t130): a native root. Actors start with no `Host`, a
-  later `Host` sees the same module state, and generated C entry points
-  run module functions, once a decision says when module state resets.
-- [T134](../tasks.md#t134): a `Host` per worklet runtime.
-
 ## C-BIGINT: the runtime's BigInt
 
 **Version: v1.1.** `lucent/bigint.h` implements JavaScript's `BigInt` for
@@ -778,19 +742,14 @@ expression parses as a declaration. iOS glue has `OutSlot::integer`,
 `outBigInt`, `setOut(NativeRef, BigInt)` and `NumberOut<T>`; Android glue
 has `toLongArray`, `fromLongArray` and `unboxLong`.
 
-**Planned:** [T100](../tasks.md#t100) reads and writes `BigInt64Array` and
-`BigUint64Array` elements as bigints.
-
 ## C-BUFFER: native buffers
 
 **Version: v1.7.** How bytes cross without a copy, every exception to
 the copy rule, and the native memory an object reports to JavaScript's
-collector. v1.5 added the platforms' handle makers and memory pressure
-([T107](../tasks.md#t107)), v1.6 read-only buffers and the frames
-adopted as them ([T108](../tasks.md#t108)), and v1.7 every typed array
+collector. v1.5 added the platforms' handle makers and memory pressure, v1.6 read-only buffers and the frames
+adopted as them, and v1.7 every typed array
 kind on `Uint8Array`'s paths, `DataView`, and borrows of a buffer as
-typed elements ([T100](../tasks.md#t100),
-[0099](../decisions/0099-a-buffer-is-borrowed-as-typed-elements-through-spans.md)).
+typed elements.
 
 **Implemented by** `lucent/buffer.h`, `handle.h`, `bytes.h`
 (`ByteStorage`), `jsi/convert.h` and `convert.cpp` (`Borrowed`, the JS
@@ -855,10 +814,10 @@ unborrowed), the storage, an atomic size, `Destroy` with its executor,
 | Returned bytes move  | A returned `ArrayBuffer`, or whole-buffer typed array, that nothing else holds gives JavaScript the same bytes, adopted ones included, with their size as external memory pressure.                                                                                                                  |
 | Lent arguments       | `Convert<ArrayBuffer>::borrow` and `Convert<TypedArray<K>>::borrow` give a `Borrowed<T>` over JavaScript's bytes (`ByteStorage::lend`) for a synchronous export that only reads them (`emit/lent-bytes.ts`). When it goes, storage anything still holds is copied (`keep()`). Loans are not counted. |
 | Android `ByteBuffer` | `jni::adoptByteBuffer` (`adoptByteBuffer` in `lucent:android`) adopts a direct buffer's capacity under a global reference. Heap or read-only buffers throw `TypeError`. Java must leave it alone after.                                                                                              |
-| Frames               | `objc::adoptPixelBuffer` and `jni::adoptHardwareBuffer` (`lucent:ios`, `lucent:android`) adopt one plane, retained or acquired and locked for the CPU until released: read-only (`adoptReadOnly`) for `"read"`, writable for `"readwrite"`. An `NSData` stays a copy (0086).                         |
+| Frames               | `objc::adoptPixelBuffer` and `jni::adoptHardwareBuffer` (`lucent:ios`, `lucent:android`) adopt one plane, retained or acquired and locked for the CPU until released: read-only (`adoptReadOnly`) for `"read"`, writable for `"readwrite"`. An `NSData` stays a copy.                                |
 | `ArrayBuffer` move   | `transferToArrayBuffer()` hands the storage, `Destroy` and executor to adopted `ByteStorage`, released with the last Lucent or JavaScript holder.                                                                                                                                                    |
 | Native handles       | A `NativeHandle` gives other native code the address: a buffer's `handle()`; `objc::retainedHandle` (`retainedHandle` in `lucent:ios`), an object retained +1 and released once; `jni::byteBufferHandle` and `jni::hardwareBufferHandle` (`handleOf` in `lucent:android`).                           |
-| Extension bytes      | A native extension's `bytes` parameter gets a `Uint8Array`'s, an `ArrayBuffer`'s or a `NativeBuffer`'s own bytes for the call (`ext::BytesArg`, 0130); a buffer's under a `NativeBufferObject::Lease`, a read or write borrow held for it.                                                           |
+| Extension bytes      | A native extension's `bytes` parameter gets a `Uint8Array`'s, an `ArrayBuffer`'s or a `NativeBuffer`'s own bytes for the call (`ext::BytesArg`); a buffer's under a `NativeBufferObject::Lease`, a read or write borrow held for it.                                                                 |
 
 A loan is safe because JavaScript cannot detach a buffer while the call
 runs: Hermes has no `ArrayBuffer.prototype.transfer`, and JSI no detach.
@@ -1036,12 +995,6 @@ struct Mount {
 | Body slots        | Setup data a body reads is a value slot; a setup function it calls, an action slot; an array shown item by item, a keyed list slot. `bind(signal)` gives a view a scalar signal. Helpers become a Swift `View` or a `@Composable`.                                                                 |
 | Platform-view JSX | A view class is a tag ([views.md](views.md#platform-views-as-jsx)), its attributes derived from its declarations under `"~jsx:<module>.<class>"`.                                                                                                                                                  |
 
-### Planned
-
-- [T122](../tasks.md#t122): an iOS root may be a `UIViewController`. [T123](../tasks.md#t123): toolkit
-  helpers show lists of their own. [T144](../tasks.md#t144):
-  views on the web are a diagnostic.
-
 ## C-BUILD: build records and identities
 
 **Version: v1.8.** What a build records about itself and requires of the
@@ -1173,17 +1126,6 @@ program. A thrown error has `code: "LUCENT_NATIVE_MISMATCH"` and an
 `identity.js` is left out of pending-action classification: it moves with
 the native code, whose change already names the action.
 
-### Planned
-
-- [T111](../tasks.md#t111): the app's root `lucent.json` is merged like a
-  package's and joins the `resolve` inputs.
-- [T130](../tasks.md#t130): `lucent.json` `launch` names modules created
-  at launch.
-- [T133](../tasks.md#t133): an extension target is a second native build
-  of the same program.
-- [T144](../tasks.md#t144): the web resolves proxies to modules run as
-  JavaScript, with no native identity to check.
-
 ## C-TRACE: correlated tracing
 
 **Version: v1.** The runtime's tracing, and how the CLI lays it out beside
@@ -1254,37 +1196,14 @@ build the C code into the one native package.
 | Header     | Compiles as C and C++, `extern "C"` for C++. Read with `$LUCENT_CLANG`, else `clang` on the `PATH`, Xcode's, or the newest NDK's. `long` and `size_t` are 64 bits.                                                                                                                                                                                                                                               |
 | Checks     | Every name and shape is checked against the header; a mismatch fails the build with `<package>/lucent.json: extensions.<name>.<field>: <reason>`.                                                                                                                                                                                                                                                                |
 | Handles    | An opaque struct. `close()`, `[Symbol.dispose]()` or its last reference destroys it once; then use throws `InvalidStateError`. A call holds its handles. Handles never cross to JavaScript (LUCENT2006).                                                                                                                                                                                                         |
-| Parameters | Bytes (a `Uint8Array`, an `ArrayBuffer` or a `NativeBuffer` borrowed for the call, uncopied, 0130; its length given), a UTF-8 string (`TypeError` on NUL), the error struct, a callback (0126, 0128) or a signal (0129). Only a callback escapes the call.                                                                                                                                                       |
+| Parameters | Bytes (a `Uint8Array`, an `ArrayBuffer` or a `NativeBuffer` borrowed for the call, uncopied; its length given), a UTF-8 string (`TypeError` on NUL), the error struct, a callback (0126) or a signal. Only a callback escapes the call.                                                                                                                                                                          |
 | Integers   | Wider than 32 bits: exact bigints. Others: numbers under WebIDL's `[EnforceRange]`. Floats round as `Math.fround`.                                                                                                                                                                                                                                                                                               |
 | Failure    | Throws an `Error` with the struct's message (copied at once) and code, else `<f> failed`. `nonzero` and `false` results are statuses. An `error` parameter needs `failsWhen`; `release` runs after every call.                                                                                                                                                                                                   |
-| Exceptions | One escaping a C function ends the process (`ext::call`'s C part is `noexcept`). Conversion errors throw before the call; what a callback run at once threw, after it (`detail::CallFrame`, 0128).                                                                                                                                                                                                               |
-| C++        | `language: "c++"` (0125): a class is a handle of its objects, its overloads its members'; strings, vectors, optionals, enums, objects and `std::function` callbacks cross; `ext::cxxCall` makes what C++ throws an `Error`.                                                                                                                                                                                      |
+| Exceptions | One escaping a C function ends the process (`ext::call`'s C part is `noexcept`). Conversion errors throw before the call; what a callback run at once threw, after it (`detail::CallFrame`).                                                                                                                                                                                                                     |
+| C++        | `language: "c++"`: a class is a handle of its objects, its overloads its members'; strings, vectors, optionals, enums, objects and `std::function` callbacks cross; `ext::cxxCall` makes what C++ throws an `Error`.                                                                                                                                                                                             |
 | Binding    | A function needing no declaration binds as it is; one taking a handle must be named. A function pointer not declared a callback, variadics and structs by value are listed as skipped, or fail when named.                                                                                                                                                                                                       |
 | Outputs    | `.lucent/native/types/ext/<name>.d.ts`; each extension in `resolved.json`; the `extract:extensions` node.                                                                                                                                                                                                                                                                                                        |
 | Callbacks  | A function type in Lucent; its context is the binding's. Run at once on a thread running its context's code, else posted there; a result is refused when posted. `lives`: `call`, `once` or a handle.                                                                                                                                                                                                            |
-| Signals    | A `const volatile bool *` (`{ signal: "flag" }`) or a C++ `const std::atomic<bool> &`: `AbortSignal \| undefined`, set as soon as it aborts (0129). Aborted before: no call; during: the reason is thrown.                                                                                                                                                                                                       |
+| Signals    | A `const volatile bool *` (`{ signal: "flag" }`) or a C++ `const std::atomic<bool> &`: `AbortSignal \| undefined`, set as soon as it aborts. Aborted before: no call; during: the reason is thrown.                                                                                                                                                                                                              |
 | Libraries  | `android.prefab` links an artifact's prefab modules (`find_package` by its AAR's name). The header is read with their `include` directories (from the classpath's AAR, under `.lucent/prefab`), the pods' search paths and vendored frameworks (`-F`).                                                                                                                                                           |
 | Runtime    | `Handle::open(what, pointer, destroy, destroyOn?)`, `use<T>()` for one call, idempotent `close()`, `whenDestroyed(f)`, shared state (`identity()`); `ext::integer`, `real`, `BytesArg` (a `NativeBufferObject::Lease` for a buffer), `length`, `utf8`, `number`, `bigint`; callbacks: `ext::Callback<F>` (`context()`, `until(handle)`, `function<R, A...>()`, `done()`), `ext::callBack<F, R>(context, args…)`. |
-
-Prefab modules link, and their and pods' headers reach an extension's
-header, as
-[0131](../decisions/0131-an-extensions-libraries-come-from-prefab-and-pods.md)
-decides. Signals work as
-[0129](../decisions/0129-an-extension-calls-abortsignal-is-a-flag-set-as-soon-as-it-aborts.md)
-decides. Callbacks run
-as [0126](../decisions/0126-an-extensions-callback-runs-where-its-call-ran.md)
-and [0128](../decisions/0128-an-extensions-callback-runs-at-once-on-its-contexts-thread.md)
-decide. C++ headers are read as
-[0125](../decisions/0125-a-cpp-headers-classes-are-handles-the-generated-cpp-calls.md)
-decides.
-
-## Accepted decisions these contracts assume
-
-Swift value types cross as boxed references. Kotlin extension functions
-take the receiver first. Android callbacks use one reflection-based
-`NativeProxy`. Packages ship sources only, and an app has one runtime.
-Events are void; commands are a void enqueue or a promise result. SwiftUI
-and Compose views are the toolkit's JSX. A view prop may be an exported
-class's instance
-([0075](../decisions/0075-instances-of-exported-classes-as-view-props.md),
-[0098](../decisions/0098-an-instance-prop-is-held-from-its-commit-and-checked-by-member.md)).

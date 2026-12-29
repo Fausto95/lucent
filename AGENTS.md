@@ -29,15 +29,11 @@ runtime/js           loader, copied to .lucent/native/js/_lucent/runtime.js
 
 ## Rules
 
-- [ROADMAP.md](ROADMAP.md) is the plan in brief: principles, gates and
-  what's next. The work itself is recorded in the same commit as the
-  change: a task's status and checklist in `docs/tasks.md` (a new task
-  takes the next free id in its gate's range), a capability's state in
-  `docs/parity.md` (the matrix against Nitro and Expo Modules), a decision as a new
-  `docs/decisions/NNNN-<slug>.md` with a row in its README, a limitation
-  found or lifted in `docs/limitations.md`. The design is
-  `docs/design/native-platform.md`, the shared interfaces
-  `docs/design/contracts.md`.
+- Update the relevant guide, tests and [limitations](docs/limitations.md)
+  when behavior changes. Keep shared interfaces in
+  [contracts](docs/design/contracts.md). Record the rationale, alternatives
+  and validation in the pull request. Change [ROADMAP.md](ROADMAP.md)
+  when priorities change.
 - JavaScript semantics are the contract. Every language feature needs an
   end-to-end case in `packages/compiler/test/e2e/cases/` (`<name>.lucent.ts` +
   `<name>.test.js`). The runner compares native output with the same source

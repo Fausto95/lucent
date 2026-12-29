@@ -86,14 +86,11 @@ cancelled: each one gates the release that follows it.
   less that says what the change brings. The body says why, wrapped at 72.
 - One unit of meaning per commit. A test lands in its own commit, failing,
   before the commit that makes it pass.
-- Living docs change in the same commit as the behavior they describe:
-  `docs/`, the website, `ROADMAP.md`. A commit that finishes, changes or
-  adds a task updates its entry in [docs/tasks.md](docs/tasks.md), and
-  one that changes what Lucent can do updates its row in
-  [docs/parity.md](docs/parity.md); a decision is a new file in [docs/decisions/](docs/decisions/README.md);
-  a limitation found or lifted changes
-  [docs/limitations.md](docs/limitations.md). [ROADMAP.md](ROADMAP.md)
-  changes when the gates or what's next do.
+- Include the reason for the change and the checks you ran in the pull
+  request. Report skipped checks separately. Update the relevant guide and
+  [limitations](docs/limitations.md) alongside the code. Shared interfaces
+  belong in [contracts](docs/design/contracts.md). Update the
+  [roadmap](ROADMAP.md) when priorities change.
 
 ## Changesets
 
@@ -138,8 +135,6 @@ checks them, and CI runs it with `--check`:
 - it checks internal links and anchors, each page's length budget, and its
   prose with Vale (`brew install vale`).
 
-`docs/` is for contributors: [architecture](docs/architecture.md), the
-language's [semantics](docs/semantics.md), [testing](docs/testing.md), the
-[tasks](docs/tasks.md), [decisions](docs/decisions/README.md) and
-[limitations](docs/limitations.md), and the design in
-[docs/design/](docs/design/). What users need lives on the website.
+Start with [architecture](docs/architecture.md), then use the
+[language semantics](docs/semantics.md), [native platform guide](docs/design/native-platform.md)
+and [test guide](docs/testing.md) for the area you are changing.

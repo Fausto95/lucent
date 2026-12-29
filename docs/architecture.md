@@ -90,8 +90,10 @@ An aborted `signal` (a newer change) stops a build before it publishes.
 `compile(files, options)` in `compiler/src/index.ts` runs in a context
 of its own (`compile-context.ts`), which holds its options and records
 what it read. So an editor check and a `lucent dev` build in one process
-never mix. A `CompileSession` keeps each target's last program, so a
-watcher or editor checks only what changed.
+never mix. A `CompileSession` keeps a separate TypeScript diagnostics
+builder for each target. It invalidates affected files before reading
+individual diagnostics. Lucent still validates the program and a full
+build still emits the complete result.
 
 **Modules.** `planModules` (`platforms.ts`) splits the files into shared
 modules and platform modules. A platform module is `name.lucent.ts`,
@@ -261,15 +263,9 @@ with bindgen's `extractCHeader` and checks the declaration against it.
 inside `lucent::ext::call` (see
 [lucent-packages.md](lucent-packages.md#c-extensions)).
 
-A C++ header's classes are handles too, called inside `ext::cxxCall`
-([0125](decisions/0125-a-cpp-headers-classes-are-handles-the-generated-cpp-calls.md)).
-Callbacks, signals and buffers' bytes cross as decisions 0126 and 0128
-to 0130 say.
-
-Prefab modules and pods link, and their headers reach the extension's
-header, as
-[0131](decisions/0131-an-extensions-libraries-come-from-prefab-and-pods.md)
-decides.
+C++ classes cross as handles, and generated calls go through
+`ext::cxxCall`. The [extension contract](design/contracts.md#c-ext-typed-native-extensions)
+defines how callbacks, cancellation and buffers cross the boundary.
 
 ### Build records
 
@@ -408,11 +404,6 @@ frameworks, the packages' pods, sources and resources, Swift packages
 `+load`, with no codegen or app delegate change, and throws on a second
 copy.
 
-> **Planned:** no iOS build phase runs `lucent build`, so an Xcode build
-> is current only after Metro's watcher or `pod install` ran. And
-> `expo prebuild` stops at a package pod not yet installed
-> ([T141](tasks.md#t141)).
-
 ### Android
 
 `react-native.config.js` declares a C++ module
@@ -511,7 +502,7 @@ modules keep their native proxies, and release bundles refuse the mode.
 
 ### The web
 
-For the `web` platform (decision 0133), `metro/web.cjs` bundles each module as
+For the `web` platform, `metro/web.cjs` bundles each module as
 its JavaScript, as JS dev mode does, release bundles included.
 `withLucent`'s `resolveRequest` resolves a module to its web twin,
 `name.web.lucent.ts`, when it has one. A platform module, or a module
@@ -601,8 +592,7 @@ belongs to the JavaScript runtime it runs for (`RuntimeEntry`,
 
 A runtime Lucent's functions are carried into (a worklet's) calls through
 a host attached to it, whose work is its own but which is never the
-default runtime and holds no module state
-([0123](decisions/0123-a-runtime-that-calls-lucent-gets-a-host-there.md)).
+default runtime and holds no module state.
 
 ### Scopes, operations and resources
 
@@ -702,9 +692,6 @@ A native instance whose host is gone is refused with a `TypeError`.
 UIKit notifications (`platform/ios_ui.mm`). Android's Activity events
 come through `LucentActivities` (`platform/android_activity.cpp`).
 
-> **Planned:** app-delegate events such as opened URLs and push tokens
-> ([T110](tasks.md#t110)).
-
 ### The reactive graph (`reactive.h`)
 
 `reactive.h` is the UI's reactive graph: signals, computed values and
@@ -749,6 +736,14 @@ mount drops pending commits.
 `test/reactive/reference.ts` states the same rules in plain JavaScript,
 and a seeded corpus (`test/reactive/corpus.ts`) must give the same log on
 both. Each effect run is a trace span at its `.lucent.ts` line.
+
+Sources with at most 64 subscribers start with an ordered vector. On
+the next subscription, an index maps observers to their slots. Removing
+an observer clears its slot. Marking skips cleared slots. Once half the
+slots are empty, the graph compacts the vector in order and updates the
+index. At 32 or fewer remaining entries during compaction it drops the
+index. This trades extra memory and subscription work for cheaper removal
+when many effects share a source.
 
 ### Debug features
 
@@ -799,10 +794,6 @@ described, not exported as a function.
 model, toolkit bodies, props, events, commands, children, sizing and the
 Fabric integration.
 
-> **Planned:** commands that present from a view-controller root
-> ([T122](tasks.md#t122)) and native objects in toolkit bodies
-> ([T123](tasks.md#t123)).
-
 ## Bindings in brief
 
 There is no catalog of SDKs or APIs. Bindgen reads what the app's build
@@ -816,6 +807,3 @@ and binding plans (`sdk/plans.ts`). `emit/native.ts` writes each use as
 Objective-C++ message sends or JNI calls, with shims where needed.
 [platform-bindings.md](platform-bindings.md) covers sources, schemas,
 calls and threads.
-
-> **Planned:** SDK shapes Lucent still refuses ([T112](tasks.md#t112)),
-> and the app's own `lucent.json` ([T111](tasks.md#t111)).

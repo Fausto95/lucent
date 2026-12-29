@@ -6,7 +6,7 @@
  *
  *   [{ "level": "sim", "date": "2026-09-25", "how": "in the example apps' Lab" }]
  *
- * Levels are docs/tasks.md's evidence levels, lowest first: code (written),
+ * Evidence levels, lowest first: code (written),
  * host (compiled without either SDK), sim (the iOS simulator or the
  * Android emulator), device (physical devices), external (independent
  * use). A higher level never follows from a lower one.

@@ -3,8 +3,7 @@
 JavaScript semantics are the contract, so most native suites are
 differential. Code compiled by Lucent must print what the same TypeScript
 prints as JavaScript. This page lists each suite, what it proves and needs,
-and the CI job that runs it. [tasks.md](tasks.md#validation) names the
-profiles a task must pass.
+and the CI job that runs it.
 
 ## Evidence levels
 
@@ -196,7 +195,7 @@ check corpora against JavaScript: BigInt and number formatting against
 Node, the reactive graph against `reactive/reference.ts`. `run_binary.sh`
 fails a test on its status or on a sanitizer report in its output.
 
-`stress_test.cpp` is the runtime's stress run (T151). Native operations'
+`stress_test.cpp` is the runtime's stress run. Native operations'
 registration, completion and cancellation race from four threads, and a
 success races its owner's shutdown. A settlement's continuation re-enters
 its context to complete, start and abort operations. Then come 1,000
@@ -337,7 +336,7 @@ Last, it loads the Metro and Expo integrations and
 diagnostics. It builds no app.
 
 `install-matrix.ts` builds the packed package's apps the ways real apps
-install Lucent packages (T145), for the host. In a pnpm, a Yarn 4 and an
+install Lucent packages, for the host. In a pnpm, a Yarn 4 and an
 npm workspace, an app depends on two Lucent packages linked from the
 workspace, which both depend on a third the app doesn't name. Each build
 compiles every package's modules and copies the third's resources and
@@ -345,7 +344,7 @@ assets. An app built with the release on npm is upgraded to the packed
 one, whose build must write what a clean build writes.
 
 `window-app.ts` makes a fresh app per release of the window: bare from
-React Native's template (0.86 to 0.88), Expo from `create-expo-app`'s
+React Native's template (0.86 to 0.89), Expo from `create-expo-app`'s
 (SDK 57 and 58). It adds a module of each kind and a component, and an
 `App.tsx` that checks them. Then it runs `lucent doctor` and `lucent
 build`, and the platform's Release build for the simulator or Android.
@@ -411,7 +410,7 @@ and it lays out in a react-native-screens stack's screen.
 On iOS the run then ends the app and sends it a silent push (`xcrun simctl
 push`, `content-available: 1`), which iOS starts it for. The handler
 `lucent-background-task`'s launch module subscribes logs `LUCENT_PUSH` with
-the push's marker ([T137](tasks.md#t137)). The simulator hands a simulated
+the push's marker. The simulator hands a simulated
 silent push to `application(_:performFetchWithCompletionHandler:)` instead
 of `didReceiveRemoteNotification`, with no `userInfo` (FB7625283), so what
 the run sees there is the module's `backgroundFetch` handler, logging
@@ -454,7 +453,7 @@ JavaScript in one Hermes runtime, rounds interleaved. JavaScript runs as
 `hermesc -O` bytecode when `$HERMES_DIR/build/bin/hermesc` exists, and
 from source otherwise, with a warning, which flatters Lucent. It also
 times the boundary, and measures the generated objects and install time.
-The native entry points every export has (T130), which Swift and Kotlin
+The native entry points every export has, which Swift and Kotlin
 call it through, are weighed apart from the modules' objects, each against
 a budget of its own.
 
@@ -469,12 +468,13 @@ a budget of its own.
 body-edit builds, a check, editor diagnostics and the edited unit's C++.
 `--check` holds each p95 to `scripts/bench-build-budgets.json`. In CI,
 with `--shared-runner`, a time over its budget is a warning: times move
-with the runner's CPU. P5 is missed today, and why is in
-[T158](tasks.md#t158).
+with the runner's CPU. See the [paired benchmarks](../benchmarks/README.md)
+for comparing two checkouts. A shared-host timing does not establish a
+device budget.
 
 `node scripts/bench-publish.ts <results.json>` copies a run to
-`benchmarks/results/`. Comparisons with Nitro and Expo Modules are
-[T153](tasks.md#t153).
+`benchmarks/results/`. Review the manifest and verify the outputs before
+publishing results.
 
 ## CI
 

@@ -4,7 +4,7 @@ How Lucent code calls iOS APIs only Swift can call (CryptoKit, StoreKit 2,
 the Swift overlays of Foundation and UIKit), as built. The glue is
 Objective-C++, so it calls a generated `@_cdecl` function for each Swift
 member a program uses. [platform-bindings.md](../platform-bindings.md)
-covers the rest, and lists what is refused ([T112](../tasks.md#t112)).
+covers the rest, and lists what is refused.
 
 ```ts
 import { SHA256 } from "lucent:ios/CryptoKit";
@@ -53,8 +53,7 @@ which the call is written, and whether it is `async`, `throws` or
   (`withService`, `withInt`). A `ContiguousBytes` type gets a `bytes`
   property that copies its bytes out.
 - **Subscripts** are methods: `subscript(row:)` is `subscript`, and when
-  it can be set, `setSubscript`, whose last parameter is the new value
-  ([0113](../decisions/0113-a-swift-subscript-is-the-methods-subscript-and-setsubscript.md)).
+  it can be set, `setSubscript`, whose last parameter is the new value.
   Their shims read and write `self[row: a0]`.
 - Bridged value types (`URL`, `Date`) stay their Objective-C classes or
   Lucent values. Parameter packs, `inout` parameters, failable and generic
@@ -243,8 +242,7 @@ holding `any Store<String>`. That needs the runtime's parameterized
 protocol types, so the shim is `@available(iOS 16.0, *)`.
 
 A member of such a protocol is called on a value whose type names its
-associated types (`s: Store<string>`)
-([0114](../decisions/0114-a-protocols-member-is-called-on-its-value-opened.md)).
+associated types (`s: Store<string>`).
 The shim opens the value from a variable (`let o_ = … as! any Store`) into
 a function of its own, `func opened_<S: Store>(_ s: S)`, which casts each
 argument naming an associated type to it (`as! S.Item`) and the result

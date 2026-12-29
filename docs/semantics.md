@@ -6,7 +6,7 @@ compiler and the runtime. Users read the website's
 from `apps/website/src/docs/language.ts`, which `node scripts/website.ts`
 checks. When this file, the website and the compiler disagree, the e2e
 cases in `packages/compiler/test/e2e/cases/` decide, and the other two
-change in the same commit ([decision 0050](decisions/0050-docs-and-specs-have-one-owner-each.md)).
+change in the same commit.
 
 ## The contract
 
@@ -23,8 +23,7 @@ JavaScript, and compares the outputs line by line ([testing.md](testing.md)).
 Each case's first comment says what it tests. Three rules follow:
 
 - **Exact or refused.** What Lucent can't match fails with a `LUCENT`
-  diagnostic at the source, never with invalid C++
-  ([decision 0045](decisions/0045-a-built-in-is-exact-or-refused.md)).
+  diagnostic at the source, never with invalid C++.
 - **A deviation has a reason.** Native behavior that can't match
   JavaScript is listed in [Deviations](#deviations-from-javascript) with
   its reason, and in `language.ts`.
@@ -62,7 +61,7 @@ bitwise operators through ToInt32 (`>>>` through ToUint32). Each operation
 rounds on its own: every build passes `-ffp-contract=off`. Integer
 inference (`emit/integers.ts`) keeps a local in an integer register when
 every write is a proven exact integer; reads convert back, so no result
-changes ([decision 0063](decisions/0063-a-value-only-its-own-local-sees-may-change-representation.md)).
+changes.
 
 Bigint operators match JavaScript's: `/` truncates, `%` takes the
 dividend's sign, and `<` compares a bigint with a number exactly. Mixing
@@ -117,8 +116,7 @@ but `z` would have nowhere to go.
 A struct records neither which optional fields are set nor the order
 JavaScript added them. So on object types `Object.keys`, `values` and
 `entries` (`LUCENT1003`), `for…in` (`LUCENT1009`), `in` and `delete`
-(`LUCENT1002`) and `obj[key]` (`LUCENT1001`) are refused
-([decision 0042](decisions/0042-optional-fields-presence-is-refused-not-guessed.md)).
+(`LUCENT1002`) and `obj[key]` (`LUCENT1001`) are refused.
 Methods in object types (`LUCENT2002`) and getters in literals
 (`LUCENT1001`) are refused; a function-valued property works.
 
@@ -145,15 +143,14 @@ class (virtual dispatch, `super`), `Error`, or an SDK class
 gets JavaScript's implicit one. Refused with `LUCENT1005`: extending
 other built-ins, an override with another native signature, overriding a
 generic method, static blocks, static fields in generic classes,
-decorators ([decision 0043](decisions/0043-decorators-and-default-exports-are-refused.md)),
+decorators,
 index signatures, and computed names but `[Symbol.dispose]`. Class
 expressions are `LUCENT2002`.
 
 A field read before it is assigned (from a base constructor) reads a
 value type's default: `0`, `""`, `false` or empty. An object-typed one is
 unassigned, and using it throws `TypeError`, through `?.` too, where
-JavaScript reads `undefined`
-([decision 0044](decisions/0044-a-read-before-assignment-throws-never-crashes.md)).
+JavaScript reads `undefined`.
 
 ### Generics
 
@@ -308,8 +305,7 @@ byte views and `Iterable<T>` parameters. Leaving a `for…of` early runs
 the generator's `finally` blocks.
 
 A `Generator<T, TReturn, TNext>` is a `lucent::Gen<T, R, N>` (one without
-a `TReturn` or `TNext`, an `Iter<T>`;
-[decision 0108](decisions/0108-a-generator-with-values-is-a-gen-and-yield-star-hands-it-requests.md)). Its `yield` gives what `next(v)`
+a `TReturn` or `TNext`, an `Iter<T>`). Its `yield` gives what `next(v)`
 sends, its `return v` is the value of the step that ends it (reported
 once), and `throw(e)` throws `e` where it waits: before it starts, or once
 it is done, the call throws. `return(v)` runs its `finally` blocks, which
@@ -411,8 +407,7 @@ JavaScript becomes an `Error` with `String(reason)` as its message.
 ## Built-ins
 
 Each built-in runs as native code and behaves as JavaScript defines it,
-or the compiler refuses it with `LUCENT1003`
-([decision 0045](decisions/0045-a-built-in-is-exact-or-refused.md)), as
+or the compiler refuses it with `LUCENT1003`, as
 it refuses an argument Lucent can't honor, such as a locale.
 `emit/builtins.ts` is the inventory: a member it doesn't name is refused.
 
@@ -505,7 +500,7 @@ of floats is `LUCENT1003`, where JavaScript throws `TypeMismatchError`.
 declared.
 
 **`URL` and `URLSearchParams`** follow the URL standard, parsed by Ada,
-as Node parses them ([decision 0107](decisions/0107-url-is-ada-carried-only-by-programs-that-make-one.md)).
+as Node parses them.
 A URL's `searchParams` is the same object each time, and a change to
 either shows in the other; it doesn't keep its URL alive. An iterator of
 the pairs reads them as they are when it gets to each. `new
@@ -530,8 +525,7 @@ app (`LUCENT3010`). Export lists, re-exports and default exports are
 `default`. JavaScript sees exported functions, classes, enums (as frozen
 objects), constants, `let`s and emitters.
 
-An exported `let` is a live binding, as in an ES module
-([decision 0041](decisions/0041-an-exported-let-is-a-live-binding.md)).
+An exported `let` is a live binding, as in an ES module.
 A variable holding an object, array, map, set, record, tuple or byte view
 reaches JavaScript as a copy, one per value assigned, so
 `mod.config === mod.config`. Changes inside that value don't reach
@@ -545,14 +539,12 @@ runtime's install, a native entry point's call, or, in an app whose
 packages list launch modules, its launch, which holds the state for the
 process. The state ends when the
 last live runtime goes (a reload) while nothing native holds it; a
-runtime that installs while it lasts shares it (`native_root.h`,
-[decision 0090](decisions/0090-module-state-resets-only-when-nothing-native-holds-it.md)).
+runtime that installs while it lasts shares it (`native_root.h`).
 `onDestroy(hook)` from `lucent:core` runs when the state ends, last
 registered first.
 
 A native entry point, `lucent_<module>_<export>` in `lucent_entries.h`,
-runs an export from native code with no JavaScript runtime
-([decision 0091](decisions/0091-entry-points-are-c-functions-named-for-their-export.md)).
+runs an export from native code with no JavaScript runtime.
 It holds the state until it returns, or until an `async` export's
 completion runs, and then cancels the work it started that still runs. A
 throw goes to its caller as a `lucent_error`, never reported, and no
@@ -578,10 +570,10 @@ public ones; shared code and JavaScript use it as declared. The rules are in
 [platform-bindings.md](platform-bindings.md).
 
 A module's web twin, `<name>.web.lucent.ts`, is plain TypeScript for the
-web ([0133](decisions/0133-a-modules-web-twin-is-typescript-checked-against-its-exports.md)).
+web.
 Native builds leave it out. The compiler type-checks it with the DOM's
 types against the module's exports (`LUCENT3005` when they differ). On the
-web, `PLATFORM` is `"web"` ([T144](tasks.md#t144)).
+web, `PLATFORM` is `"web"`.
 
 The compiler checks what TypeScript can't: a main-thread-only API outside
 `main(() => …)` (`LUCENT3006`), and an API newer than the app's oldest OS
@@ -592,15 +584,14 @@ call on the main thread (`LUCENT3009`), and a misspelled delegate method
 
 **Native integers.** Java's `long`, Kotlin's `Long`, `int64_t`,
 `uint64_t`, `NSInteger`, `NSUInteger` and Swift's `Int`, `Int64` and
-`UInt64` are `bigint`s ([decision 0008](decisions/0008-every-native-64-bit-integer-is-a-bigint.md)):
+`UInt64` are `bigint`s:
 `list.count` is `3n`. Every value read is exact, `NSNotFound` and
 `Long.MAX_VALUE` included, and a bigint passed in that doesn't fit throws
 `RangeError` naming the parameter or field.
 
 A method's or function's own 64-bit parameter also takes a safe-integer
 number, not negative for an unsigned one; another number throws
-`RangeError` (`ms of Thread.sleep: 1.5 is not a safe integer`,
-[decision 0070](decisions/0070-64-bit-parameters-take-safe-integer-numbers.md)).
+`RangeError` (`ms of Thread.sleep: 1.5 is not a safe integer`).
 Enums, option sets and `@IntDef` or `@LongDef` groups stay numbers. A
 number passed as a narrower integer converts as WebIDL's default
 conversion does (`number.h`): NaN and infinities become 0, and the rest
@@ -610,10 +601,10 @@ truncates and wraps.
 `code` names it: `"NSCocoaErrorDomain:260"`, or a Java exception's class
 name. `nativeError(e)` from `lucent:ios` or `lucent:android` gives back
 the native error, and `errorOf(throwable)` makes one from a callback's
-`Throwable` ([decision 0069](decisions/0069-native-errors-stay-errors-with-their-source-kept.md)).
+`Throwable`.
 Platform objects compare by identity and stay in Lucent (`LUCENT2006`),
-as typed C extensions' handles (`lucent:ext/…`) do; C++ headers and
-extension callbacks are [T142](tasks.md#t142).
+as typed C extensions' handles (`lucent:ext/…`) do. See the [extension contract](design/contracts.md#c-ext-typed-native-extensions)
+for C++ headers and callbacks.
 
 ## Crossing the JavaScript boundary
 
@@ -779,8 +770,7 @@ adopted for reading are read-only: a write, from Lucent or JavaScript,
 and `transferToArrayBuffer()` throw `InvalidStateError`, since an
 `ArrayBuffer` is writable, and a move keeps them so. `withPixelBytes` is
 the copying form. An `NSData` isn't adopted: Swift's `Data` crosses as a
-`Uint8Array` copy
-([0086](decisions/0086-platform-memory-is-adopted-read-only-unless-asked.md)).
+`Uint8Array` copy.
 
 ### Native handles
 
@@ -804,8 +794,7 @@ instance of the old host throws `TypeError` when used.
 
 A `NativeBuffer`, and an instance of a class implementing `NativeSized`
 from `lucent:core`, report the native memory they hold to JavaScript's
-collector
-([0084](decisions/0084-a-class-states-its-native-size-by-implementing-nativesized.md)).
+collector.
 `nativeSize`, a field or a getter, is read holding the module's actor:
 when the instance crosses to JavaScript, and after each method or setter
 JavaScript calls on it. A change module code makes alone shows at the
@@ -815,8 +804,7 @@ past 32 bits reports as the most Hermes takes.
 ## Concurrency
 
 Lucent code runs one piece at a time per actor, like JavaScript, so a
-module never races with itself (`scheduler.h`,
-[decision 0064](decisions/0064-an-actor-per-package-and-the-main-thread-never-queues.md)).
+module never races with itself (`scheduler.h`).
 An actor is an import component, usually a package or the app's own
 modules: the modules that import one another, type-only imports included
 (`emit/actors.ts`). Each has a lock and a thread, shares no objects with
@@ -865,11 +853,10 @@ Other platform callbacks enter module code under their actor's lock, so
 a frame delegate waits behind synchronous JavaScript calls;
 `serialQueue(label)` from `lucent:ios` only moves them off the main
 thread. A function or a delegate can go on an executor instead (below).
-A worklet runtime calls through a host attached to it
-([0123](decisions/0123-a-runtime-that-calls-lucent-gets-a-host-there.md)).
+A worklet runtime calls through a host attached to it.
 A synchronous export runs on its thread, entering as main-thread entries
 do on the UI runtime. An async one rejects with `NotSupportedError` until
-the runtime's creator gives it a scheduler ([T134](tasks.md#t134)).
+the runtime's creator gives it a scheduler.
 Each runtime has its own object for an instance. Passing another
 runtime's object, or its `JSValue`, throws a `TypeError`.
 
@@ -911,8 +898,7 @@ call's argument (a block, a Java functional interface, a Kotlin
 function), and only there (`LUCENT1007`). It may also be a `const` in a
 function's body, each use of which is such an argument or an SDK
 property's value: wherever it goes, it is one platform object, so a
-listener added with it is removed with it
-([0085](decisions/0085-a-const-keeps-one-platform-object-of-an-executor-callback.md)).
+listener added with it is removed with it.
 When the platform calls `f` on
 the executor, `f` runs there at once, in its context; called from any
 other thread, an `f` returning nothing runs in a turn of the executor,
@@ -926,8 +912,7 @@ compiler can't follow and asynchronous work are refused, and so is an
 `async` `f`. It captures only `const` numbers, strings, booleans,
 bigints, `null` and `undefined`, channels and executors: a `let`, or an
 array, object or native object its maker could change, is refused. What
-it makes leaves through a `Channel`
-([0081](decisions/0081-functions-on-an-executor-share-only-constants-and-channels.md)).
+it makes leaves through a `Channel`.
 
 An object goes on an executor where it is made, as an SDK call's
 argument or an SDK property's value, or in a `const` as a function does:
@@ -937,8 +922,7 @@ exported and neither extends nor is extended, and `this` in it is only a
 member access's receiver, so nothing but the platform's calls reaches
 the object. Its constructor takes what a function's captures may be,
 and its methods are checked as `f` is. The platform's calls of them
-enter the executor as `f`'s do
-([0082](decisions/0082-objects-go-on-an-executor-where-they-are-made.md)).
+enter the executor as `f`'s do.
 
 An `EventEmitter` is shared too, captured as a `const` or given to an
 executor class's constructor, and a `const` of a shareable value may
@@ -947,8 +931,7 @@ exported emitter. An `emit` written in `f`, in an executor class's
 methods or in a closure in them copies its arguments and emits in a turn
 of the emitter's module, which runs its listeners, Lucent's and
 JavaScript's; nothing else on an emitter is called there, and an `emit`
-in a helper they call is refused as code that runs listeners
-([0083](decisions/0083-code-on-an-executor-emits-through-emitters-it-holds.md)).
+in a helper they call is refused as code that runs listeners.
 
 Code an executor may run (`f`, an executor class's methods, and the
 functions they call) hands the platform its own callbacks and objects
@@ -1000,14 +983,12 @@ JavaScript's collector sees the native memory a `NativeBuffer` or a
 `new WeakRef(target)` holds a class instance, interface value or object,
 freed with its last strong reference: `deref()` then gives `undefined` at
 once. `WeakMap` and `WeakSet`, keyed by the same kinds, have `get`, `set`,
-`has`, `delete` and `add`, and no iteration or `size` (`weak.h`,
-[decision 0072](decisions/0072-weakmap-and-weakset-drop-entries-with-their-keys.md)).
+`has`, `delete` and `add`, and no iteration or `size` (`weak.h`).
 An entry goes at once with its key, its value with it, but a value that
 holds its own key keeps it.
 
 An SDK object as a target or key is held through its platform's weak
-reference: ARC's, or a JNI weak global reference
-([decision 0110](decisions/0110-a-platform-object-is-held-weakly-through-the-platforms-weak-reference.md)).
+reference: ARC's, or a JNI weak global reference.
 `deref()` gives it while the platform or Lucent holds it, and two
 references to one object are one key. Once the platform frees the key,
 its entry goes at the table's next sweep, when the table has doubled.
@@ -1021,7 +1002,7 @@ turn that freed it. None of the weak types crosses the boundary.
 
 A Lucent call is a native call, so recursion uses the native stack. Each
 function that calls program code checks it on entry, in release builds
-too (`stack.h`, [decision 0073](decisions/0073-every-call-checks-the-stack-in-release-too.md)).
+too (`stack.h`).
 With less than a margin left (64 KB, or a quarter of a small stack), it
 throws `RangeError: Maximum call stack size exceeded`, which code
 catches. An `async` function's check rejects its promise.

@@ -94,7 +94,7 @@ Discovery reads no `lucent.json`. An invalid one fails the build, naming
 the package and the field, not the editor or package discovery.
 
 The app's root `lucent.json` is not read today: only dependencies declare
-native needs ([T111](tasks.md#t111)). The app's own modules get the
+native needs. The app's own modules get the
 Android permissions inferred from the SDK, and nothing else. An app
 declares its own pods, Gradle dependencies and plist keys the usual way.
 
@@ -146,7 +146,7 @@ so the outcome never depends on discovery order.
 | `appExtensions`      | app extension targets               | One declaration per name. A different one fails.                 | A subspec of `LucentExtensions.podspec` each (below)                          |
 | `appGroups`          | `group.…` identifiers               | Union.                                                           | The `com.apple.security.application-groups` entitlement                       |
 
-An app extension ([0124](decisions/0124-an-app-extension-is-a-target-built-from-the-code-it-reaches.md))
+An app extension
 needs a `kind` (`notificationService`, `share` or `widget`) and a target
 `name`. A notification service or share extension names its principal
 `class`, and a widget its `provider` and `body`, with an optional
@@ -324,8 +324,7 @@ Lucent makes the `LucentNative` module from every package's Swift
 content. The Swift shims calling it are compiled into the same module.
 Write Swift there to wrap an API Lucent can't bind. Kotlin and Java are
 compiled into one jar on first import, against `android.jar` and the
-app's classpath, and each Java package they declare binds from it
-(decision 0132). Prebuilt frameworks
+app's classpath, and each Java package they declare binds from it. Prebuilt frameworks
 and libraries are bound from the files themselves, cached on their
 content (`projectSdk` in `project-sdk.ts`).
 
