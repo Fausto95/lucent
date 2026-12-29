@@ -561,7 +561,7 @@ React Native adds the view's tag as `target`. An omitted optional argument is
 | continuous             | `Continuous<(v: T) => void>` | `RawEvent::Category::Continuous` | every event, at a lower priority          |
 | coalesced              | `Coalesced<(v: T) => void>`  | `dispatchUniqueEvent`            | the latest of a run still waiting         |
 
-Marking an event both ways is LUCENT3021. Through React Native 0.88, continuous
+Marking an event both ways is LUCENT3021. Through React Native 0.89, continuous
 maps to React's default priority unless the app turns on
 `fixMappingOfEventPrioritiesBetweenFabricAndReact`. Events queue while
 JavaScript is busy, and the native side never waits; only coalesced ones are

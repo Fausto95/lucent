@@ -71,3 +71,15 @@ against each checkout's reactive graph. It verifies subscriber order and
 that shuffled unlinking releases every source reference. Read subscribe,
 unlink and total together. These measurements exclude scheduling, drawing
 and frame times.
+
+## Rating example
+
+```sh
+node scripts/bench-rating.ts ../before /tmp/rating.json android
+```
+
+With a target SDK installed, compare the split and shared Rating sources
+using one compiler. Use `ios` on macOS to check UIKit. Both versions
+must generate the same public component description, including the native
+registration. This measures warm source compilation with a new program
+each time. It does not measure renderer behavior.

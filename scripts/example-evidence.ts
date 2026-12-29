@@ -7,7 +7,7 @@
  *   [{ "level": "sim", "date": "2026-09-25", "how": "in the example apps' Lab" }]
  *
  * Evidence levels, lowest first: code (written),
- * host (compiled without either SDK), sim (the iOS simulator or the
+ * host (compiled without either SDK), sdk (generated with an SDK), sim (the iOS simulator or the
  * Android emulator), device (physical devices), external (independent
  * use). A higher level never follows from a lower one.
  *
@@ -20,7 +20,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const LEVELS = ["code", "host", "sim", "device", "external"] as const;
+export const LEVELS = ["code", "host", "sdk", "sim", "device", "external"] as const;
 
 export type Level = (typeof LEVELS)[number];
 
@@ -56,6 +56,8 @@ function claim(e: Evidence): string {
       return "written";
     case "host":
       return "compiled for the host, without either SDK,";
+    case "sdk":
+      return "generated native sources";
     case "sim":
       return ran(false, e.platforms);
     case "device":
@@ -72,6 +74,8 @@ function notYet(e: Evidence): string {
       return " Not yet compiled against either SDK, or run.";
     case "host":
       return " Not yet typed against the SDKs, or run on a simulator, an emulator or a device.";
+    case "sdk":
+      return " No app build or runtime behavior verified.";
     case "sim":
       return " Not yet run on a physical device.";
     case "device":

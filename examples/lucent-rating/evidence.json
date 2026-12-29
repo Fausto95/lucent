@@ -6,8 +6,9 @@
   },
   {
     "subject": "Rating",
-    "level": "code",
-    "how": "on Linux, where neither SDK is installed"
+    "level": "sdk",
+    "how": "with Android API 37 on Linux",
+    "date": "2026-12-29"
   },
   {
     "subject": "src/stars.lucent.ts",
