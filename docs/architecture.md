@@ -737,11 +737,11 @@ mount drops pending commits.
 and a seeded corpus (`test/reactive/corpus.ts`) must give the same log on
 both. Each effect run is a trace span at its `.lucent.ts` line.
 
-Sources with at most 64 subscribers start with an ordered vector. On
+Sources with at most 256 subscribers start with an ordered vector. On
 the next subscription, an index maps observers to their slots. Removing
 an observer clears its slot. Marking skips cleared slots. Once half the
 slots are empty, the graph compacts the vector in order and updates the
-index. At 32 or fewer remaining entries during compaction it drops the
+index. At 128 or fewer remaining entries during compaction it drops the
 index. This trades extra memory and subscription work for cheaper removal
 when many effects share a source.
 

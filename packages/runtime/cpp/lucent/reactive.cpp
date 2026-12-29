@@ -14,7 +14,7 @@ namespace {
 // Most sources have few readers. Large fan-outs get an index so ending a
 // mount does not scan every remaining subscriber for every effect disposed.
 // Slots stay in subscription order, including across detach and reattach.
-constexpr size_t kIndexAt = 64;
+constexpr size_t kIndexAt = 256;
 
 void subscribe(Node& source, Observer* observer) {
   auto& list = source.observers_;

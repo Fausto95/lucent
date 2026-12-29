@@ -548,7 +548,7 @@ static void manyReaders() {
     std::vector<ui::Effect> effects;
     std::vector<int> log;
     for (int round = 0; round < 3; ++round) {
-      for (int i = 0; i < 256; ++i) {
+      for (int i = 0; i < 1024; ++i) {
         const int id = static_cast<int>(effects.size());
         effects.push_back(ui::effect(g, [s, &log, id] {
           s.get();
