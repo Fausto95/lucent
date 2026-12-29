@@ -29,10 +29,8 @@ tree, so the recorded commit is the code that was measured.
 [NitroBenchmarks](https://github.com/mrousavy/NitroBenchmarks)' modules, as
 workspace packages the example apps link. Their Compare tab times 100,000
 calls of `addNumbers` and `addStrings` through each, beside Lucent. Run it
-in a Release build ([docs/testing.md](../docs/testing.md)). Its results
-aren't published yet: [T153](../docs/tasks.md#t153) runs the comparison on
-the iOS simulator and the Android emulator in CI and publishes it with its
-method.
+in a Release build ([docs/testing.md](../docs/testing.md)). Report the device, engine and build settings.
+Do not compare these results with host-only timings.
 
 ## Paired incremental compilation
 
@@ -53,3 +51,23 @@ Editor mode compares the diagnostics returned by checkSources. It excludes
 tsserver and the UI. A mismatch fails the run. The report retains raw
 samples and reports p95 from 20 samples and p99 from 100. This supplements
 the CLI and plugin measurements in scripts/bench-build.ts.
+
+## View requests and reactive subscriptions
+
+Run from the candidate on the same idle host. Both scripts load or compile
+the baseline and candidate from source and alternate their execution.
+
+```sh
+node scripts/bench-view-requests.ts ../before /tmp/requests.json
+node scripts/bench-observers.ts ../before /tmp/observers.json
+```
+
+The request benchmark drives the JavaScript proxy with a mock host. Each
+batch checks 1,000 sequential replies or aborts, including promise settlement.
+It excludes Fabric, layout and native work.
+
+The observer benchmark needs a C++20 compiler. It runs the same driver
+against each checkout's reactive graph. It verifies subscriber order and
+that shuffled unlinking releases every source reference. Read subscribe,
+unlink and total together. These measurements exclude scheduling, drawing
+and frame times.

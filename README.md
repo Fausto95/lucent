@@ -54,14 +54,11 @@ export async function hasStringAsync(): Promise<boolean> {
 }
 ```
 
-Supports bare React Native 0.86 to 0.88 and Expo SDK 57 and 58
-(development builds), the current and the previous stable releases, and a
-prerelease lane beside them: React Native 0.89's release candidates and the
-Expo SDK 59 preview, where the example apps run once they're published.
-Develop on macOS for iOS and Android. Linux builds Android only: iOS code is untyped there and skipped
-with a warning. Windows is unsupported; WSL works as Linux does.
-[Compatibility](https://lucent-lang.dev/docs/api/compatibility/#operating-systems)
-has the details.
+Use React Native 0.86–0.89 with the New Architecture or an Expo SDK 57–58
+development build. The bare template pins React Native 0.89.1. Use Node
+22.13+ on 22.x, 24.3+ on 24.x, or 26+ with that template.
+iOS requires macOS and Xcode. On Linux, only Android is built and checked.
+See [compatibility](https://lucent-lang.dev/docs/api/compatibility/).
 
 ## Install
 
@@ -73,6 +70,21 @@ npx lucent init
 <p align="center">
   <img src="assets/cli.svg" width="560" alt="lucent build, then lucent check reporting an error with a code frame and its fix">
 </p>
+
+## Native views
+
+Run `npx lucent new view Counter --shared` for one TSX file with a signal,
+three commands and a platform-specific label. Choose `npx lucent new view Card`
+for separate iOS and Android files with a shared declaration. Run
+`npx lucent build` and rebuild the native app after adding a component.
+
+```tsx
+import { Counter } from "lucent:views/counter";
+
+export function Screen() {
+  return <Counter title="Items" />;
+}
+```
 
 ## Docs
 

@@ -11,9 +11,54 @@ namespace detail {
 
 namespace {
 
+// Most sources have few readers. Large fan-outs get an index so ending a
+// mount does not scan every remaining subscriber for every effect disposed.
+// Slots stay in subscription order, including across detach and reattach.
+constexpr size_t kIndexAt = 64;
+
+void subscribe(Node& source, Observer* observer) {
+  auto& list = source.observers_;
+  auto& index = source.positions_;
+  if (!index && list.size() == kIndexAt) {
+    auto made = std::make_unique<Node::Positions>();
+    made->reserve(list.size() * 2);
+    for (size_t i = 0; i < list.size(); ++i) made->emplace(list[i], i);
+    index = std::move(made);
+  }
+  list.push_back(observer);
+  if (index) {
+    try {
+      index->emplace(observer, list.size() - 1);
+    } catch (...) {
+      list.pop_back();
+      throw;
+    }
+  }
+}
+
 void unsubscribe(Node& source, Observer* observer) {
   auto& list = source.observers_;
-  list.erase(std::remove(list.begin(), list.end(), observer), list.end());
+  auto& index = source.positions_;
+  if (!index) {
+    list.erase(std::remove(list.begin(), list.end(), observer), list.end());
+    return;
+  }
+  // An observer disposed during retracking can hold the same source in
+  // both edge lists. Only its first unlink removes the subscription.
+  const auto found = index->find(observer);
+  if (found == index->end()) return;
+  list[found->second] = nullptr;
+  index->erase(found);
+  if (index->size() * 2 > list.size()) return;
+
+  // Compact in place when half the slots are empty. No allocation during
+  // teardown. Drop the index at a lower threshold to avoid oscillation.
+  list.erase(std::remove(list.begin(), list.end(), nullptr), list.end());
+  if (list.size() <= kIndexAt / 2) {
+    index.reset();
+    return;
+  }
+  for (size_t i = 0; i < list.size(); ++i) index->at(list[i]) = i;
 }
 
 }  // namespace
@@ -59,7 +104,7 @@ void Observer::track(Node& source) {
   next_.add({source.shared_from_this(), source.version_});
 
   // Subscribed at once, so a write later in this run reaches it.
-  if (!sources_.has(&source)) source.observers_.push_back(this);
+  if (!sources_.has(&source)) subscribe(source, this);
 }
 
 void Observer::finish() {
@@ -129,7 +174,7 @@ void Graph::mark(detail::Node& node) {
   // By index: the list does not change while marking, but stays valid if it did.
   for (size_t i = 0; i < node.observers_.size(); i++) {
     detail::Observer* o = node.observers_[i];
-    if (o->mark_ == epoch_) continue;
+    if (!o || o->mark_ == epoch_) continue;
 
     o->mark_ = epoch_;
     o->maybeStale_ = true;

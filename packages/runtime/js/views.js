@@ -185,6 +185,16 @@ let connected = false;
 // names the runtime that sent it (0 from a host that gives none).
 let requestBase = 0;
 
+// Whichever path wins owns cleanup, including synchronous dispatch failures.
+function takeRequest(id) {
+  const request = pending.get(id);
+  if (!request) return;
+  pending.delete(id);
+  request.mount.delete(id);
+  request.unfollow();
+  return request;
+}
+
 /**
  * Settles request `id`: rejects it with `error` (a message) unless that is
  * null or undefined, else resolves it with `value`. A request that is no
@@ -192,12 +202,8 @@ let requestBase = 0;
  * on the JavaScript thread.
  */
 function settleRequest(id, error, value) {
-  const request = pending.get(id);
+  const request = takeRequest(id);
   if (!request) return;
-
-  pending.delete(id);
-  request.mount.delete(id);
-  request.unfollow();
 
   if (error === null || error === undefined) request.resolve(value);
   else request.reject(new Error(`Lucent: ${error}`));
@@ -252,20 +258,25 @@ function commandsOf(config, host, mount, native, ReactNative) {
 
             connect(ReactNative);
 
-            // The answer comes in a later turn of the JavaScript thread, after the id is pending.
+            // Encoding may read user-defined getters. Check the mount and
+            // signal again before registering or dispatching anything.
+            const values = encoded(args);
+            if (!host.current) throw unmounted();
+            if (signal && signal.aborted) throw aborted(signal, where);
             const id = requestBase + ++lastRequest;
-            native[command.name](host.current, id, ...encoded(args));
-
             const abort = () => {
-              if (!pending.delete(id)) return;
-              mount.delete(id);
-              reject(aborted(signal, where));
+              if (takeRequest(id)) reject(aborted(signal, where));
             };
-            if (signal) signal.addEventListener("abort", abort, { once: true });
             const unfollow = () => signal && signal.removeEventListener("abort", abort);
-
             pending.set(id, { resolve, reject, mount, unfollow });
             mount.add(id);
+            try {
+              if (signal) signal.addEventListener("abort", abort, { once: true });
+              native[command.name](host.current, id, ...values);
+            } catch (error) {
+              takeRequest(id);
+              throw error;
+            }
           })
       : (...args) => {
           if (!host.current) throw unmounted();
@@ -280,10 +291,8 @@ function commandsOf(config, host, mount, native, ReactNative) {
 /** Rejects the requests a mount left unanswered: its unmount cancelled them. */
 function abandon(config, mount) {
   for (const id of mount) {
-    const request = pending.get(id);
-    pending.delete(id);
+    const request = takeRequest(id);
     if (!request) continue;
-    request.unfollow();
     request.reject(
       named("AbortError", `Lucent: ${config.displayName} unmounted before answering.`),
     );

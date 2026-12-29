@@ -44,7 +44,11 @@ async function measure({ root, app, files, editor }: Fixture) {
   const edited = path.join(app, "basics.lucent.ts");
   const original = fs.readFileSync(edited, "utf8");
   parentPort!.on("message", (round: number) => {
-    const body = original + "\nexport function benchEdit(): number { return " + round + "; }\n";
+    const body =
+      original +
+      "\nexport function benchEdit(): number { return " +
+      (round < 0 ? '"wrong type"' : round) +
+      "; }\n";
     const readSource = (file: string) => (file === edited ? body : undefined);
     const start = performance.now();
     if (editor) {
@@ -131,6 +135,19 @@ async function compare() {
       last = a.digest;
       typescript = a.typescript;
       console.log(i, a.ms.toFixed(1), b.ms.toFixed(1), a.outputs, a.digest);
+    }
+    if (editor) {
+      // A sequence of valid edits alone cannot detect a checker returning [].
+      // Inject one invalid edit outside the reported samples on both sides.
+      const bad: Sample[] = [];
+      for (const worker of workers) {
+        const answer = once(worker, "message");
+        worker.postMessage(-1, []);
+        const [sample] = (await answer) as [Sample];
+        assert.ok(sample.outputs > 0, "missing diagnostic for invalid edit");
+        bad.push(sample);
+      }
+      assert.equal(bad[0]!.digest, bad[1]!.digest, "diagnostics differ for invalid edit");
     }
     const manifest = hostManifest(
       { typescript },

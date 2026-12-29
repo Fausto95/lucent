@@ -133,7 +133,12 @@ export const commands: CommandSpec[] = [
     json: "new",
     summary:
       "Scaffold a component in src/: its declaration, and each platform's native views in a Flex",
-    flags: [],
+    flags: [
+      {
+        name: "shared",
+        description: "Use one .lucent.tsx setup with shared state and ref commands",
+      },
+    ],
     load: () => import("./commands/new-view.ts"),
   },
   {

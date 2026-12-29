@@ -124,7 +124,12 @@ export const cliCommands: { name: string; summary: string; flags: { flag: string
   {
     "name": "new view",
     "summary": "Scaffold a component in src/: its declaration, and each platform's native views in a Flex",
-    "flags": [],
+    "flags": [
+      {
+        "flag": "--shared",
+        "description": "Use one .lucent.tsx setup with shared state and ref commands"
+      }
+    ],
     "json": "new"
   },
   {

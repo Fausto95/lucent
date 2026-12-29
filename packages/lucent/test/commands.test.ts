@@ -123,6 +123,36 @@ describe("lucent new view", () => {
     600_000,
   );
 
+  it("writes a shared setup once, with the same commands for both native labels", () => {
+    const root = project();
+    const result = lucent(["new", "view", "Counter", "--shared", "--root", root, "--json"]);
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.out)).toMatchObject({
+      files: ["src/counter.lucent.tsx"],
+      import: 'import { Counter } from "lucent:views/counter";',
+    });
+    const file = path.join(root, "src/counter.lucent.tsx");
+    const text = fs.readFileSync(file, "utf8");
+    expect(text.match(/expose\(/g)).toHaveLength(1);
+    expect(text).toContain("count.peek()");
+    expect(text).toContain("<IosLabel");
+    expect(text).toContain("<AndroidLabel");
+    expect(lucent(["new", "view", "Counter", "--root", root]).status).toBe(1);
+    expect(fs.readdirSync(path.join(root, "src"))).toEqual(["counter.lucent.tsx"]);
+    expect(fs.readFileSync(file, "utf8")).toBe(text);
+  });
+
+  it.skipIf(!sdkAvailable("ios") || !sdkAvailable("android"))(
+    "checks a shared view against both SDKs",
+    () => {
+      const root = project();
+      fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "app" }));
+      expect(lucent(["new", "view", "Counter", "--shared", "--root", root]).status).toBe(0);
+      expect(lucent(["check", "--root", root])).toMatchObject({ status: 0 });
+    },
+    600_000,
+  );
+
   it("wants a component name, and never overwrites", () => {
     const root = project();
 

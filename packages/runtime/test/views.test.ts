@@ -45,7 +45,11 @@ const GAUGE: ComponentConfig = {
  * to render one component instance at a time (hooks keep their state per
  * instance) and a React Native recording what reaches the native side.
  */
-function setup(native: object | null = {}, config: ComponentConfig = GAUGE) {
+function setup(
+  native: object | null = {},
+  config: ComponentConfig = GAUGE,
+  onDispatch?: (id: number, settle: Views["settleRequest"]) => void,
+) {
   const module = { exports: {} as Views };
   new Function("module", "exports", fs.readFileSync(viewsFile, "utf8"))(module, module.exports);
 
@@ -109,7 +113,10 @@ function setup(native: object | null = {}, config: ComponentConfig = GAUGE) {
       Object.fromEntries(
         supportedCommands.map((command) => [
           command,
-          (instance: unknown, ...args: unknown[]) => dispatched.push({ instance, command, args }),
+          (instance: unknown, ...args: unknown[]) => {
+            dispatched.push({ instance, command, args });
+            onDispatch?.(args[0] as number, module.exports.settleRequest);
+          },
         ]),
       ),
     TurboModuleRegistry: { get: (name: string) => (name === "Lucent" ? nativeHost : null) },
@@ -410,6 +417,49 @@ describe("a component's commands", () => {
     const { view, unmount } = mount({ ...required, ref: (v: unknown) => void got.push(v) });
     unmount();
     expect(got).toEqual([view, null]);
+  });
+
+  it("observes an immediate response and ignores a duplicate", async () => {
+    const { mount } = setup({}, GAUGE, (id, settle) => {
+      settle(id, null, 42);
+      settle(id, "late");
+    });
+    const { ref, props } = refOf({});
+    const { unmount } = mount(props);
+    const controller = new AbortController();
+    const remove = vi.spyOn(controller.signal, "removeEventListener");
+    const result = ref.current!.flush!({ signal: controller.signal });
+    unmount();
+    await expect(result).resolves.toBe(42);
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it("can abort during dispatch and release its listener before a late answer", async () => {
+    const controller = new AbortController();
+    const why = new Error("cancel during dispatch");
+    const { mount, connections } = setup({}, GAUGE, () => controller.abort(why));
+    const { ref, props } = refOf({});
+    const { unmount } = mount(props);
+    const result = ref.current!.flush!({ signal: controller.signal });
+    connections[0]!(1, null, 42);
+    unmount();
+    await expect(result).rejects.toBe(why);
+  });
+
+  it("releases a request and its listener when dispatch throws", async () => {
+    const error = new Error("failed dispatch");
+    const { mount, connections } = setup({}, GAUGE, () => {
+      throw error;
+    });
+    const { ref, props } = refOf({});
+    const { unmount } = mount(props);
+    const controller = new AbortController();
+    const remove = vi.spyOn(controller.signal, "removeEventListener");
+    await expect(ref.current!.flush!({ signal: controller.signal })).rejects.toBe(error);
+    expect(remove).toHaveBeenCalledTimes(1);
+    connections[0]!(1, null, 42);
+    unmount();
+    expect(remove).toHaveBeenCalledTimes(1);
   });
 
   it("reject a request whose signal aborts (its reason, or an AbortError), and ignore its late answer", async () => {

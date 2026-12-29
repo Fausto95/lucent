@@ -40,6 +40,7 @@
 #include <stdexcept>
 #include <string>
 #include <type_traits>
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -269,7 +270,10 @@ class Node : public std::enable_shared_from_this<Node> {
   std::shared_ptr<Graph> graph_;
   /// Changes with the value (a computed value's error counts as a change).
   uint64_t version_ = 0;
+  // A null slot is a removed subscriber until the next compaction.
   std::vector<Observer*> observers_;
+  using Positions = std::unordered_map<Observer*, size_t>;
+  std::unique_ptr<Positions> positions_;
 };
 
 /// A computed value or an effect: what it read, with the versions it read.
