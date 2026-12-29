@@ -431,10 +431,10 @@ export async function run(): Promise<string> {
     expect(r.diagnostics).toEqual([]);
     // A generic interface's member: its type parameters as Any?.
     expect(flow).toContain(
-      "cast<kotlinx.coroutines.flow.Flow<Any?>>(receiver).collect(collector = kotlinx.coroutines.flow.FlowCollector { x0 -> cast<(Any?) -> Any?>(a0)(x0) })",
+      "cast<kotlinx.coroutines.flow.Flow<Any?>>(receiver).collect(collector = kotlinx.coroutines.flow.FlowCollector { x0 -> cast<(Any?) -> Unit>(a0)(x0) })",
     );
     // Suspend function parameters: lambdas calling the Lucent function.
-    expect(ticker).toContain("step = { x0 -> cast<(Any?) -> Any?>(a1)(x0) }");
+    expect(ticker).toContain("step = { x0 -> cast<(Any?) -> Unit>(a1)(x0) }");
     expect(ticker).toContain("transform = { x0 -> cast(cast<(Any?) -> Any?>(a1)(x0)) }");
     // The Lucent function: a Kotlin function object, run while Kotlin waits;
     // what it throws ends the Kotlin call with that error.

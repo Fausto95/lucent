@@ -170,7 +170,7 @@ describe.skipIf(!javac || !android)("the SDK lock", () => {
 
       expect(lock.targets).toContain("android");
       expect(lock.modules["android/dev.orbit.tracking"]!.artifacts).toEqual([
-        expect.stringMatching(/^android-sdk:[\w.]+#\w+$/),
+        expect.stringMatching(/^android-sdk:[\w.]+(?:-[\w.]+)*#\w+$/),
         expect.stringMatching(/^jar:orbit\.jar#\w+$/),
       ]);
       expect(lock.symbols).toContainEqual(
