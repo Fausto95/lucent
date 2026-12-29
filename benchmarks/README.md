@@ -107,3 +107,46 @@ candidate checkout.
 | `47838e9`      | [7c587b3](https://github.com/Fausto95/lucent/commit/7c587b39d8702d7e926ea754d9547d2488fe85b5) | Compiler, editor, initial native threshold and first requests run |
 | `60b4c50`      | [bd8754a](https://github.com/Fausto95/lucent/commit/bd8754ac16aefc25f9fe9c0408cb6241a851aaa6) | Additional native and Rating runs                                 |
 | `eb90ed9`      | [2a5bcac](https://github.com/Fausto95/lucent/commit/2a5bcacc653e88ca3cc037b2692ddf96c20181ef) | Native, requests and Rating                                       |
+
+### Replay, request ownership and native aggregation
+
+Run these commands from the candidate checkout on Linux. The runtime
+tests produce the shared object files for the last command. Use the same
+compiler and SDK dependencies in the baseline checkout.
+
+```sh
+node scripts/bench-session.ts ../before 20 /tmp/scalar.json scalar
+node scripts/bench-view-requests.ts ../before /tmp/control.json
+TMPDIR=/tmp bash packages/runtime/test/run.sh
+node scripts/bench-peaks.ts /tmp/lucent-runtime-test_objs /tmp/peaks.json
+```
+
+- [Scalar replay](experiments/lucent-2/scalar.json) pairs 20 edits to
+  one module beside 96 unchanged modules of eight arithmetic functions
+  each. Both worktrees receive identical source text. The driver checks
+  the complete public result of each edit, including all 200 output files.
+  The first call is separate. Median edit time fell from 1,462 to 853 ms.
+  This synthetic case favors reuse. See the mixed corpus above for a
+  different workload.
+- [Request control](experiments/lucent-2/control-final.json) supplies both
+  proxies with the same mock host. The new proxy reserves and releases a
+  request when a signal is supplied. The harness verifies dispatch counts,
+  values, abort reasons and an empty reservation set. The earlier
+  [control run](experiments/lucent-2/control.json) allocated listener
+  closures even for calls without a signal. Results varied on this shared
+  machine. In the last run the median improved but the p95 for 1,000
+  aborts rose from 15.55 to 19.48 ms. No native scheduling is timed.
+- [Peak selection](experiments/lucent-2/peaks.json) compares Clang and
+  GCC on the same generated C++ with identical flags, driver and runtime
+  objects. Each pass checks all 1,000 selected timestamps against the
+  original TypeScript, including the omitted partial window of three.
+  Clang produced 53,944 bytes against 71,232 and the lower median
+  (3.85 against 6.24 ms), with a higher p95 (10.69 against 8.27 ms).
+  Keep the current compiler. Build times are single observations. This
+  test measures the reduction only. The raw stream and a peak stream
+  expose different information, so their callback counts are not a
+  throughput comparison.
+
+These exploratory runs used working trees with pending changes. The
+mixed corpus, Rating and observer results above describe earlier revisions
+of this PR. No device performance claim follows from these host timings.

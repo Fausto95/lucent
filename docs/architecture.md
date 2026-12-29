@@ -3,8 +3,7 @@
 The code-level map for people changing Lucent. It says which package
 does what, and how `lucent build` turns `*.lucent.ts` and `*.lucent.tsx`
 sources into `.lucent/native`. It then covers how that package is linked
-into an app, and how the C++ runtime is layered. Planned work is marked
-and links its task.
+into an app, and how the C++ runtime is layered.
 
 [semantics.md](semantics.md) is the language contract.
 [platform-bindings.md](platform-bindings.md) covers SDK bindings,
@@ -94,6 +93,23 @@ never mix. A `CompileSession` keeps a separate TypeScript diagnostics
 builder for each target. It invalidates affected files before reading
 individual diagnostics. Lucent still validates the program and a full
 build still emits the complete result.
+
+`emit/replay.ts` reuses declarations and definitions for closed modules of
+scalar functions. Each record points to its source, namespace and imported
+records. A body edit replaces the record and invalidates transitive callers.
+A cycle, a platform implementation, an SDK call, a closure or mutable state
+takes the full path. The compiler always rebuilds global bindings and link
+output. It drops a target's cache on lowering errors or warnings.
+`session.replayed` lists reused module names by target.
+
+`lucent inspect --json` reads the binding emitter's conversion decisions,
+the view contracts and Android permissions. It compiles from source without
+writing the native package. Use the same installed SDKs as the app and check
+the platforms listed for each component. It does not resolve Gradle packages.
+`lucent preview src/stars.lucent.ts stars '[3,5]'` runs one synchronous
+export of a standalone file using JavaScript. Only run trusted source.
+The preview accepts JSON arguments and returns a JSON result. Native objects,
+imports and platform views need an app build.
 
 **Modules.** `planModules` (`platforms.ts`) splits the files into shared
 modules and platform modules. A platform module is `name.lucent.ts`,
@@ -644,7 +660,10 @@ with `DataCloneError`.
 - `bytes.h`: an `ArrayBuffer` and its `Uint8Array`s share storage. Bytes
   cross the boundary as copies, but a result nothing else holds moves to
   JavaScript. A synchronous export that only reads a byte parameter is
-  lent JavaScript's bytes (`emit/lent-bytes.ts`).
+  lent JavaScript's bytes (`emit/lent-bytes.ts`). Direct synchronous
+  helpers with a single implementation and scalar result can share the
+  loan when every use of the corresponding parameter is also a read.
+  Recursion, indirect calls, writes, captures and escapes keep the copy.
 
 ### The JSI host and conversions
 

@@ -18,13 +18,47 @@ if ((await requestPermission()) === "granted") {
 }
 ```
 
-The module has no preview: it opens the camera, takes photos and closes
-it. A preview is a native view, which [native views](https://lucent-lang.dev/docs/guides/views/)
-can render from the same session, in preview.
+## Live preview
+
+Mount one `CameraPreview` per camera. Give it the measured width and height
+of its container in points. Android attaches the CameraX surface to the
+activity lifecycle. iOS sizes a preview layer over the capture session.
+Unmounting the view detaches the surface. The screen owns the session and
+must close it when the screen loses focus or the app goes into the background.
+
+After the user has granted permission, mount this screen while it has focus.
+
+```tsx
+import { useEffect } from "react";
+import { AppState } from "react-native";
+import { CameraPreview, createCameraController } from "lucent-camera";
+
+export function Preview() {
+  useEffect(() => {
+    const camera = createCameraController();
+    const update = (state: string) => {
+      const change = state === "active" ? camera.resume("back") : camera.suspend();
+      change.catch(console.error);
+    };
+    const listener = AppState.addEventListener("change", update);
+    update(AppState.currentState);
+    return () => {
+      listener.remove();
+      camera.dispose().catch(console.error);
+    };
+  }, []);
+  return <CameraPreview width={320} height={240} style={{ width: 320, height: 240 }} />;
+}
+```
+
+Use one controller at a time. Call its `capture()` while active. It serializes
+open, capture and close, drops an interrupted photo result and closes after an
+in-flight open. It cannot stop a vendor operation that never returns.
+Hardware interruption recovery and orientation changes need device tests.
 
 ## Files
 
-- `src/camera.lucent.ts`: `getPermission()`, `requestPermission()`,
+- `src/camera.lucent.tsx`: `getPermission()`, `requestPermission()`,
   `open(facing)`, `takePhoto()` and `close()`.
 - `lucent.json`: iOS links AVFoundation and adds `NSCameraUsageDescription`
   to `Info.plist` (Expo's config plugin writes it; a bare app is told to);

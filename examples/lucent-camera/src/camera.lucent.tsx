@@ -1,9 +1,12 @@
-// Camera permission and photo capture, with no preview: open the camera,
+// Camera permission and photo capture, with an optional live preview: open the camera,
 // take photos, close it. iOS runs an AVCaptureSession with an
 // AVCapturePhotoOutput, whose delegate receives each photo; Android binds
 // CameraX's ImageCapture to the Activity in front, which saves each photo
 // itself. Photos are JPEG files in the app's cache directory, returned as
 // paths: their bytes never cross to JavaScript.
+import { UIView } from "lucent:ios/UIKit";
+import { effect, onDispose } from "lucent:ui";
+import { PreviewView } from "lucent:android/androidx.camera.view";
 import { delay, error, fromCallback } from "lucent:core";
 import { PLATFORM } from "lucent:platform";
 import { main } from "lucent:thread";
@@ -14,6 +17,7 @@ import {
   AVCaptureDevice_Position,
   AVCaptureDeviceInput,
   AVCaptureSession,
+  AVCaptureVideoPreviewLayer,
   AVCaptureSession_Preset,
   AVCapturePhoto,
   type AVCapturePhotoCaptureDelegate,
@@ -27,6 +31,8 @@ import { PackageManager } from "lucent:android/android.content.pm";
 import { ComponentActivity } from "lucent:android/androidx.activity";
 import {
   CameraSelector,
+  Preview,
+  Preview_Builder,
   ImageCapture,
   ImageCapture_Builder,
   type ImageCapture_OnImageSavedCallback,
@@ -38,6 +44,47 @@ import { ProcessCameraProvider } from "lucent:android/androidx.camera.lifecycle"
 import type { ListenableFuture } from "lucent:android/com.google.common.util.concurrent";
 import { File } from "lucent:android/java.io";
 import type { Runnable } from "lucent:android/java.lang";
+
+// Only accessed from main() and the component. Replacing the view detaches
+// its predecessor. A late disposal must never clear the new surface.
+let iosPreview: AVCaptureVideoPreviewLayer | null = null;
+let displayed: AVCaptureSession | null = null;
+let androidPreview: PreviewView | null = null;
+let stream: Preview | null = null;
+
+export function CameraPreview(props: { width: number; height: number }) {
+  if (PLATFORM === "ios") {
+    const view = new UIView({ origin: { x: 0, y: 0 }, size: { width: 0, height: 0 } });
+    const layer = new AVCaptureVideoPreviewLayer();
+    if (iosPreview) iosPreview.session = null;
+    iosPreview = layer;
+    layer.session = displayed;
+    view.layer.addSublayer(layer);
+    effect(() => {
+      layer.frame = {
+        origin: { x: 0, y: 0 },
+        size: { width: Math.max(0, props.width), height: Math.max(0, props.height) },
+      };
+    });
+    onDispose(() => {
+      layer.session = null;
+      layer.removeFromSuperlayer();
+      if (iosPreview === layer) iosPreview = null;
+    });
+    return view;
+  } else {
+    const view = new PreviewView(appContext());
+    androidPreview = view;
+    stream?.setSurfaceProvider(view.getSurfaceProvider());
+    onDispose(() => {
+      if (androidPreview === view) {
+        stream?.setSurfaceProvider(null);
+        androidPreview = null;
+      }
+    });
+    return view;
+  }
+}
 
 export type Permission = "granted" | "denied" | "undetermined";
 
@@ -83,6 +130,10 @@ async function iosOpen(facing: Facing): Promise<void> {
   capture.startRunning();
   session = capture;
   output = photos;
+  await main(() => {
+    displayed = capture;
+    if (iosPreview) iosPreview.session = capture;
+  });
 }
 
 /** Receives one photo, and writes it to a file. */
@@ -123,7 +174,11 @@ function iosTakePhoto(): Promise<Photo> {
   });
 }
 
-function iosClose(): void {
+async function iosClose(): Promise<void> {
+  await main(() => {
+    displayed = null;
+    if (iosPreview) iosPreview.session = null;
+  });
   session?.stopRunning();
   session = null;
   output = null;
@@ -177,8 +232,11 @@ async function androidOpen(facing: Facing): Promise<void> {
     const activity = currentActivity();
     if (!(activity instanceof ComponentActivity))
       throw error("E_CAMERA_ACTIVITY", "no ComponentActivity in front to bind the camera to");
-    cameras.unbindAll();
-    cameras.bindToLifecycle(activity, selector, [imageCapture]);
+    const preview = new Preview_Builder().build();
+    if (!preview) throw error("E_CAMERA_CONFIG", "CameraX made no Preview");
+    if (androidPreview) preview.setSurfaceProvider(androidPreview.getSurfaceProvider());
+    cameras.bindToLifecycle(activity, selector, [imageCapture, preview]);
+    stream = preview;
   });
   provider = cameras;
   capture = imageCapture;
@@ -221,9 +279,18 @@ function androidTakePhoto(): Promise<Photo> {
 
 async function androidClose(): Promise<void> {
   const cameras = provider;
+  const photo = capture;
   provider = null;
   capture = null;
-  if (cameras) await main(() => cameras.unbindAll());
+  if (cameras && photo)
+    await main(() => {
+      const preview = stream;
+      stream = null;
+      if (preview) {
+        preview.setSurfaceProvider(null);
+        cameras.unbind([photo, preview]);
+      } else cameras.unbind([photo]);
+    });
 }
 
 // --- The module --------------------------------------------------------------
@@ -265,6 +332,6 @@ export async function takePhoto(): Promise<Photo> {
 
 /** Stops the camera. Nothing happens when it isn't open. */
 export async function close(): Promise<void> {
-  if (PLATFORM === "ios") iosClose();
+  if (PLATFORM === "ios") await iosClose();
   else await androidClose();
 }

@@ -10,8 +10,8 @@ import { modules } from "./modules";
 import { RUNS, timeNumbers, timeStrings, warmup } from "./timeCalls";
 import type { AddModule } from "./types";
 
-/** Each loop runs this many times, interleaved across modules; the best counts. */
-const ROUNDS = 3;
+/** Each loop runs this many times, interleaved across modules; report the median. */
+const ROUNDS = 7;
 
 type Key = "numbers" | "strings";
 
@@ -34,6 +34,11 @@ function best(rows: readonly Row[], key: Key, lucent: boolean): number {
 
 /** The fastest other module's time over Lucent's, per loop. */
 function verdict(rows: readonly Row[]): string {
+  if (
+    !rows.some((r) => r.name === "Lucent" && !r.error) ||
+    !rows.some((r) => r.name !== "Lucent" && !r.error)
+  )
+    return "No verified comparison available";
   const ratio = (key: Key) => (best(rows, key, false) / best(rows, key, true)).toFixed(2);
 
   return `fastest other ÷ Lucent: numbers ${ratio("numbers")}x, strings ${ratio("strings")}x`;
@@ -70,15 +75,30 @@ export function CompareLab() {
     for (const key of ["numbers", "strings"] as const) {
       const time = key === "numbers" ? timeNumbers : timeStrings;
 
+      const samples = modules.map(() => [] as number[]);
       for (let round = 0; round < ROUNDS; round++) {
-        for (let i = 0; i < modules.length; i++) {
+        for (let offset = 0; offset < modules.length; offset++) {
+          const i = (round + offset) % modules.length;
           await tick();
           if (token.stopped) return;
 
-          attempt(i, (m) => (out[i]![key] = Math.min(out[i]![key], time(m))));
+          attempt(i, (m) => {
+            const values = samples[i]!;
+            values.push(time(m));
+            const sorted = [...values].sort((a, b) => a - b);
+            const mid = sorted.length >> 1;
+            out[i]![key] = sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+          });
           setRows(out.map((r) => ({ ...r })));
         }
       }
+      logLine(
+        JSON.stringify({
+          key,
+          runs: RUNS,
+          rows: out.map((r, i) => ({ module: r.name, error: r.error, samplesMs: samples[i] })),
+        }),
+      );
     }
 
     logLine(summaryLine("compare", verdict(out)));
@@ -90,8 +110,8 @@ export function CompareLab() {
     <Stack>
       <RunPanel
         running={running}
-        result={done ? { text: verdict(rows), ok: true } : null}
-        progress={`${RUNS.toLocaleString("en-US")} calls of addNumbers(num, 5) and addStrings("hello ", "world") per module · best of ${ROUNDS}, in ms`}
+        result={done ? { text: verdict(rows), ok: rows.every((r) => !r.error) } : null}
+        progress={`${RUNS.toLocaleString("en-US")} calls of addNumbers(num, 5) and addStrings("hello ", "world") per module · median of ${ROUNDS}, in ms`}
         onRun={run}
         timed
       />

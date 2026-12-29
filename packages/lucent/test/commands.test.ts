@@ -251,3 +251,41 @@ describe("lucent --version", () => {
     if (process.platform === "darwin") expect(r.out).toMatch(/iOS SDK +(\d+\.\d+|not found)/);
   });
 });
+
+describe("boundary inspection and pure previews", () => {
+  it("reports actual buffer conversions without writing a native package", () => {
+    const root = project();
+    fs.writeFileSync(
+      path.join(root, "logic.lucent.ts"),
+      `
+      function first(b:Uint8Array):number{return b[0]??0;}
+      export function read(b:Uint8Array):number{return first(b);}
+      export function write(b:Uint8Array):number{b[0]=42;return first(b);}
+    `,
+    );
+    const r = lucent(["inspect", "--root", root, "--json"]);
+    expect(r.status, r.out).toBe(0);
+    expect(JSON.parse(r.out)).toMatchObject({
+      ok: true,
+      functions: [
+        { name: "read", parameters: [{ conversion: "borrow" }] },
+        { name: "write", parameters: [{ conversion: "copy" }] },
+      ],
+    });
+    expect(fs.existsSync(path.join(root, ".lucent/native"))).toBe(false);
+  }, 120000);
+  it("previews only a named standalone function with a JSON array", () => {
+    const root = project();
+    const file = "logic.lucent.ts";
+    fs.writeFileSync(
+      path.join(root, file),
+      "export function double(n:number):number {return n*2;}",
+    );
+    const run = (args: string) =>
+      lucent(["preview", file, "double", args, "--root", root, "--json"]);
+    expect(JSON.parse(run("[21]").out)).toEqual({ mode: "javascript", value: 42 });
+    expect(run("{}").status).toBe(1);
+    fs.writeFileSync(path.join(root, file), 'import "./other.lucent";');
+    expect(run("[]").status).toBe(1);
+  }, 120000);
+});

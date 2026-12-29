@@ -5,6 +5,14 @@ reads CoreMotion's `CMMotionManager` on iOS and registers a
 `SensorEventListener` with Android's `SensorManager`, and streams samples
 to JavaScript.
 
+Use `watchPeaks("accelerometer", 10, 100, onPeak, signal)` to receive the
+strongest acceleration in each group of 100 readings. The native module
+compares the magnitudes, keeps the earliest reading on ties and sends one
+complete reading with its sensor timestamp. It discards an unfinished
+window on cancellation. The interval requests a sample rate. The hardware
+determines when the hundredth reading arrives. Use `watch` when you need
+every sample.
+
 ```tsx
 import { useEffect, useState } from "react";
 import { Text } from "react-native";

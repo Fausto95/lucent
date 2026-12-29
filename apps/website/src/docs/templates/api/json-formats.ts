@@ -29,7 +29,7 @@ export const blocks: Block[] = [
   },
   {
     kind: "p",
-    text: "Each document follows a JSON Schema served at `https://lucent-lang.dev/schemas/`, which these tables are generated from. `lucent bench` has no schema: its fields are [below](#lucent-bench---json).",
+    text: "Commands with a schema link use the JSON Schema at `https://lucent-lang.dev/schemas/`. The experimental commands below document their fields directly.",
   },
   {
     kind: "p",
@@ -43,6 +43,28 @@ export const blocks: Block[] = [
       ? [table(variants[0]!.fields)]
       : variants.flatMap((v): Block[] => [{ kind: "h3", text: v.description }, table(v.fields)])),
   ]),
+  { kind: "h2", text: "lucent inspect --json" },
+  {
+    kind: "p",
+    text: "Run `lucent inspect --json` in a project to see what the compiler generated. Use `--platforms android` or `--platforms ios` to select an installed SDK. Check `ok` before using the results.",
+  },
+  {
+    kind: "p",
+    text: "Each entry in `functions` names a file, line, module, target and export, with types and conversions for each parameter. For byte arguments, `borrow` reads the caller’s bytes during this call and `copy` makes independent storage. Other arguments use `convert`.",
+  },
+  {
+    kind: "p",
+    text: "The `views` array lists native registrations, platforms, props, events and commands. The `permissions` array lists Android permissions inferred from SDK use. Check `diagnostics` and `warnings` for problems.",
+  },
+  { kind: "h2", text: "lucent preview --json" },
+  {
+    kind: "p",
+    text: "From the rating example, run `lucent preview src/stars.lucent.ts stars '[3,5]' --json`. A successful call returns `mode` set to `javascript` and the JSON result in `value`. A failed call returns an `error` message.",
+  },
+  {
+    kind: "p",
+    text: "Use trusted standalone files with no imports and a synchronous export. The preview runs your code as JavaScript. Use a native build to test SDK calls or render a view.",
+  },
   { kind: "h2", text: "lucent bench --json" },
   {
     kind: "p",

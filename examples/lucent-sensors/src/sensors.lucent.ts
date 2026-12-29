@@ -1,3 +1,4 @@
+import { peakWindow } from "./peaks.lucent";
 // The accelerometer and the gyroscope, streamed to JavaScript. iOS reads
 // CoreMotion's CMMotionManager, whose handler runs on an OperationQueue it
 // is given; Android registers a SensorEventListener with the
@@ -232,4 +233,17 @@ const _following = [
 /** The magnitude of a sample: about 1 g at rest for the accelerometer. */
 export function magnitude(sample: Sample): number {
   return Math.hypot(sample.x, sample.y, sample.z);
+}
+
+/** One event per complete window, selected before crossing into React Native.
+ * Cancellation drops a partial window and unregisters the original listener. */
+export async function watchPeaks(
+  kind: SensorKind,
+  intervalMs: number,
+  samples: number,
+  onPeak: (peak: Sample) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const receive = peakWindow(samples, onPeak);
+  await watch(kind, intervalMs, receive, signal);
 }

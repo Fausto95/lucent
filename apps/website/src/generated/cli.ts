@@ -25,6 +25,23 @@ export const cliCommands: { name: string; summary: string; flags: { flag: string
     "json": "build"
   },
   {
+    "name": "inspect",
+    "summary": "Show view contracts, permissions and byte conversions at each native boundary",
+    "flags": [
+      {
+        "flag": "--platforms <list>",
+        "description": "Targets to inspect (ios, android, host)"
+      }
+    ],
+    "json": true
+  },
+  {
+    "name": "preview",
+    "summary": "Run a trusted standalone Lucent function as JavaScript with JSON arguments",
+    "flags": [],
+    "json": true
+  },
+  {
     "name": "check",
     "summary": "Type-check and validate every module without writing anything",
     "flags": [

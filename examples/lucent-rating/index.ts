@@ -3,3 +3,4 @@
 // writes (.lucent/native/types/views/).
 export { Like } from "lucent:views/lucent-rating/like";
 export { Rating } from "lucent:views/lucent-rating/rating";
+export { StarPicker } from "lucent:views/lucent-rating/picker";

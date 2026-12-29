@@ -194,7 +194,10 @@ export interface CompileResult extends EmitResult {
 /** What a program, or each target's, compiles to: compile() adds the files they read. */
 type Compiled = Omit<CompileResult, "read" | "realpaths">;
 
+export type { BoundaryInfo } from "./compile-context.ts";
 export interface CompileOptions {
+  /** Observe actual conversions chosen by the binding emitter, without changing output. */
+  inspect?: (info: import("./compile-context.ts").BoundaryInfo) => void;
   /**
    * Targets to generate code for when the project has platform modules
    * (`*.ios.lucent.ts`, `*.android.lucent.ts`); each gets a complete set of
@@ -252,6 +255,7 @@ function compileProject(
   // This compile's own options and records: another compile in the process (an editor's check
   // while `lucent dev` builds) has its own.
   const context = compileContext({
+    ...(options.inspect ? { inspect: options.inspect } : {}),
     diagnosticsOnly,
     ...(options.sdk ? { sdk: options.sdk } : {}),
     deferred,

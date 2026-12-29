@@ -33,7 +33,18 @@ export interface AppExtensionCode {
   gallery?: { displayName?: string; description?: string; families?: readonly string[] };
 }
 
+export interface BoundaryInfo {
+  module: string;
+  name: string;
+  file: string;
+  line: number;
+  target: string;
+  async: boolean;
+  parameters: { name: string; type: string; conversion: "borrow" | "copy" | "convert" }[];
+}
+
 export interface CompileContext {
+  readonly inspect?: (info: BoundaryInfo) => void;
   /** Editor queries consume diagnostics only. */
   readonly diagnosticsOnly: boolean;
   /** Where the platform SDKs are, and the schema cache. */
@@ -61,6 +72,7 @@ export interface CompileContext {
 /** A context of its own: options as given, nothing recorded yet. */
 export function compileContext(
   options: {
+    inspect?: (info: BoundaryInfo) => void;
     diagnosticsOnly?: boolean;
     sdk?: SdkOptions;
     deferred?: readonly Platform[];
@@ -70,6 +82,7 @@ export function compileContext(
   } = {},
 ): CompileContext {
   return {
+    ...(options.inspect ? { inspect: options.inspect } : {}),
     diagnosticsOnly: options.diagnosticsOnly ?? false,
     sdk: { ...options.sdk },
     deferred: options.deferred ?? [],

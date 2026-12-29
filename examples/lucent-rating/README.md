@@ -1,6 +1,6 @@
 # Native ratings and likes
 
-This example exports two React components. Both run their interaction logic
+This example exports three React components. Both run their interaction logic
 on the native UI thread. The view API is experimental.
 
 - [Rating](src/rating.lucent.tsx) shares state, events and commands in one
@@ -8,6 +8,13 @@ on the native UI thread. The view API is experimental.
   RatingBar. The platform branch only chooses the controls.
 - [Like](src/like.lucent.tsx) uses SwiftUI and Compose. A tap changes a
   local signal and animates the heart.
+
+- [StarPicker](src/picker.lucent.tsx) cycles through zero to five stars on
+  tap in SwiftUI and Compose. Pass `value` and handle `onChange` to control it,
+  or give it a `defaultValue` for local state. Supply a stable `itemId` for
+  each list row. When a cell receives a different item the local score resets.
+  Set `reduceMotion` to keep its scale constant. This experimental control has
+  generated Android sources. Its device behavior still needs verification.
 
 ## Try it in an app
 

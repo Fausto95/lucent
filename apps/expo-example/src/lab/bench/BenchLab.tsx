@@ -10,7 +10,7 @@ import { summaryLine } from "../summary";
 import { useRun } from "../useRun";
 import * as js from "./kernels";
 import { sizes } from "./sizes";
-import { type Kernel, timeKernel } from "./timeKernel";
+import { type Kernel, timePair } from "./timeKernel";
 
 /** Phones run JavaScript slower than a desktop; keep a run under a minute. */
 const SCALE = 0.25;
@@ -56,12 +56,9 @@ export function BenchLab() {
       const fjs = js[name] as Kernel;
       const fnative = native[name] as Kernel;
 
-      out.push({
-        name,
-        same: fjs(n) === fnative(n),
-        js: timeKernel(fjs, n),
-        native: timeKernel(fnative, n),
-      });
+      const { samples, ...result } = timePair(fjs, fnative, n);
+      logLine(JSON.stringify({ name, n, same: result.same, samplesMs: samples }));
+      out.push({ name, ...result });
       setRows([...out]);
     }
 
@@ -75,7 +72,7 @@ export function BenchLab() {
       <RunPanel
         running={running}
         result={done ? verdict(rows) : null}
-        progress={`${rows.length}/${names.length} kernels · best of 3 · JavaScript and Lucent, in ms`}
+        progress={`${rows.length}/${names.length} kernels · median of 6 · JavaScript and Lucent, in ms`}
         onRun={run}
         timed
       />

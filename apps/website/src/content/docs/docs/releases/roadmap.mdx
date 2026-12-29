@@ -51,7 +51,7 @@ Lucent is experimental. Its APIs change without a migration path, and it hasn't 
 ### Views
 
 - Views are in preview. Their API may change.
-- Aborting a command request rejects the caller’s promise. Native work already dispatched may still run.
+- Aborting a command request rejects the caller’s promise. The native scope cancels work registered during the initial call. A vendor SDK can continue work that has no cancellation hook. After an `await`, pass a signal to cancel new operations.
 - An instance can't be an event's argument or a command's.
 - The check of an instance's members follows them through its class, the classes around it and the interfaces they implement. A use through another structural type, or a spread, isn't seen.
 - A component inside Reanimated's animated views, Gesture Handler's detectors or react-native-screens' screens is untested.

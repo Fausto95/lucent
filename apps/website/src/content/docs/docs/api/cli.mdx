@@ -12,6 +12,8 @@ Every command finds the `*.lucent.ts` files under the project, skipping `node_mo
 | Command | What it does |
 | --- | --- |
 | [`lucent build`](#lucent-build) | Compile the project's modules and write the native package (.lucent/native); skipped when nothing changed |
+| [`lucent inspect`](#lucent-inspect) | Show view contracts, permissions and byte conversions at each native boundary |
+| [`lucent preview`](#lucent-preview) | Run a trusted standalone Lucent function as JavaScript with JSON arguments |
 | [`lucent check`](#lucent-check) | Type-check and validate every module without writing anything |
 | [`lucent dev`](#lucent-dev) | Rebuild on every change: a live dashboard of modules, platforms and problems (one line per build outside a terminal) |
 | [`lucent doctor`](#lucent-doctor) | Check the machine, the app and its builds: Node, React Native, Xcode, CocoaPods, Android, the JDK, Metro, versions |
@@ -75,6 +77,22 @@ actions  relink native dependencies  ios           LucentNative.podspec, cpp/gen
 - A platform whose SDK isn't installed is skipped, with a warning. `--platforms host` builds stubs whose platform code throws, for tests. `--platforms` takes `ios`, `android` and `host`, comma-separated; any other name exits with code 2.
 - Android whose dependencies the Gradle build resolves (during `expo prebuild`) is left to that build. When no platform is left, as on Linux without the iOS SDK, the build checks the shared code. It still writes the native package for the Gradle build.
 - On a problem, nothing is written and the exit code is 1.
+
+## lucent inspect
+
+Show view contracts, permissions and byte conversions at each native boundary
+
+| Flag | Meaning |
+| --- | --- |
+| `--platforms <list>` | Targets to inspect (ios, android, host) |
+
+With `--json`, it prints [one JSON document](/docs/api/json-formats/#lucent-inspect---json).
+
+## lucent preview
+
+Run a trusted standalone Lucent function as JavaScript with JSON arguments
+
+With `--json`, it prints [one JSON document](/docs/api/json-formats/#lucent-preview---json).
 
 ## lucent check
 
