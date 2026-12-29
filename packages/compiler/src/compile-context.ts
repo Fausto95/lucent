@@ -34,6 +34,8 @@ export interface AppExtensionCode {
 }
 
 export interface CompileContext {
+  /** Editor queries consume diagnostics only. */
+  readonly diagnosticsOnly: boolean;
   /** Where the platform SDKs are, and the schema cache. */
   readonly sdk: SdkOptions;
   /** Platforms whose SDK imports resolve only later: other programs leave their code untyped. */
@@ -59,6 +61,7 @@ export interface CompileContext {
 /** A context of its own: options as given, nothing recorded yet. */
 export function compileContext(
   options: {
+    diagnosticsOnly?: boolean;
     sdk?: SdkOptions;
     deferred?: readonly Platform[];
     extensions?: readonly ExtensionBinding[];
@@ -67,6 +70,7 @@ export function compileContext(
   } = {},
 ): CompileContext {
   return {
+    diagnosticsOnly: options.diagnosticsOnly ?? false,
     sdk: { ...options.sdk },
     deferred: options.deferred ?? [],
     extensions: options.extensions ?? [],

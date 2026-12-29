@@ -70,7 +70,10 @@ const TOKEN =
 
 /** The identifiers `code` spells where a macro would expand. */
 export function identifiers(code: string): Set<string> {
-  return new Set([...code.matchAll(TOKEN)].flatMap((m) => (m[1] ? [m[1]] : [])));
+  // Bindings can contain millions of tokens. Retain only distinct identifiers.
+  const names = new Set<string>();
+  for (const match of code.matchAll(TOKEN)) if (match[1]) names.add(match[1]);
+  return names;
 }
 
 const spelledCache = new WeakMap<readonly cpp.Decl[], Set<string>>();
@@ -88,7 +91,8 @@ export function spelledIn(decls: readonly cpp.Decl[]): Set<string> {
 /** `decls` with the declared names they spell undefined as macros, when they spell any. */
 export function withoutMacros(decls: cpp.Decl[], declared: ReadonlySet<string>): cpp.Decl[] {
   const spelled = spelledIn(decls);
-  const names = [...declared].filter((n) => spelled.has(n)).sort();
+  const [small, large] = spelled.size < declared.size ? [spelled, declared] : [declared, spelled];
+  const names = [...small].filter((n) => large.has(n)).sort();
 
   return names.length ? [cpp.withoutMacros(names, decls)] : decls;
 }

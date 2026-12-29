@@ -73,7 +73,7 @@ what became of each one that is still linked or was still open.
 | [T155](#t155)            | The production-candidate gate                              | waiting; needs every other task but T135                             |
 | [T156](#t156)            | CI runs what the docs say it runs                          | done (2026-10-17)                                                    |
 | [T157](#t157)            | Small fixes the docs rewrite found                         | done (2026-10-17)                                                    |
-| [T158](#t158)            | An edit loop within its budget                             | waiting; needs a decision: incremental compiles, or P5's fixture     |
+| [T158](#t158)            | An edit loop within its budget                             | in progress, incremental checks on the full fixture                  |
 
 ## Gates
 
@@ -2008,11 +2008,9 @@ code.
 **Goal:** A body edit's check, build and editor diagnostics meet P5 on the
 whole e2e-case fixture, as they did on its first 53 modules.
 
-- **Status:** waiting; needs a decision. Meeting P5 on 122 modules takes
-  incremental compiles (below), a large change to the emitter; the other
-  way is a decision that holds P5 to an app's size, not the corpus's.
+- **Status:** in progress. Keep the full fixture ([0134](decisions/0134-incremental-editor-checks.md)).
 - **Area:** compiler, tooling.
-- **Needs:** a decision.
+- **Needs:** nothing.
 - **Verify:** V1, V7.
 - **Where:** `packages/compiler/src/`, `packages/lucent/src/cli/`,
   `packages/lucent/ts-plugin/`, `scripts/bench-build.ts`.
@@ -2027,6 +2025,10 @@ Found running the edit-loop budget in CI ([T156](#t156)):
       lowered again, is about 80% of it. The constant factors found, the
       macro guard's second print (0.23 s), the IR verifier (0.21 s) and
       include planning (0.17 s), are about 10%: not enough.
+- [x] Compare two installed worktrees on identical unsaved edits with
+      `scripts/bench-session.ts`. Verify outputs before reporting speed.
+- [x] Reuse TypeScript semantic diagnostics in each session and skip unused
+      file printing in editor checks of shared modules without views.
 - [ ] Reuse what an edit leaves unchanged: other modules' analysis and
       generated code, and the editor's program, so the cost follows the
       edit, not the app. That takes a memo of each module's lowering:

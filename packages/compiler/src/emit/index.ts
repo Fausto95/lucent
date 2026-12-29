@@ -356,12 +356,20 @@ export function emitProgram(
     moduleDefs.get(w.body.module)!.push(...out.defs);
   }
 
+  // Index once. A platform declaration and its implementation can name
+  // the same global, so preserve the original first-occurrence order.
+  const variables = new Map<LucentModule, Extract<Global, { kind: "var" }>[]>();
+  for (const g of new Set(ctx.globals.values())) {
+    if (g.kind !== "var") continue;
+    const list = variables.get(g.module);
+    if (list) list.push(g);
+    else variables.set(g.module, [g]);
+  }
+
   // Module state and init().
   for (const m of lp.modules) {
     const decls = moduleDecls.get(m)!;
-    const vars = [...new Set(ctx.globals.values())].filter(
-      (g): g is Extract<Global, { kind: "var" }> => g.kind === "var" && g.module === m,
-    );
+    const vars = variables.get(m) ?? [];
     const mains = vars.filter((g) => mainState.has(lp.checker.getSymbolAtLocation(g.decl.name)!));
 
     for (const g of vars) {
@@ -536,6 +544,37 @@ export function emitProgram(
   const json = jsonWriters(ctx);
   const readers = ctx.guard(() => jsonReaders(ctx)) ?? { decls: [], defs: [] };
 
+  // Native entry points, and the modules' initializer they share with the bindings: JSI-free.
+  const entries = ctx.guard(() => entriesOf(ctx, mods)) ?? [];
+  const launched = new Set(currentCompile()?.launch ?? []);
+  // For iOS (a shared program's code is iOS's too), the Swift API that calls them (decision 0116).
+  const swiftApi =
+    ctx.platform === "ios" || ctx.platform === undefined ? swiftExports(entries) : undefined;
+  for (const clash of swiftApi?.clashes ?? []) {
+    const m = lp.modules.find((x) => x.name === clash.modules.at(-1));
+    if (m)
+      ctx.warn(
+        m.sourceFile,
+        Codes.SwiftNameClash,
+        clash.modules.length > 1
+          ? `modules ${clash.modules.join(" and ")} would have the same Swift name, ${clash.name}: neither gets a Swift API`
+          : `module ${clash.modules[0]} would have the Swift name ${clash.name}, which Lucent's Swift API uses: it gets none`,
+      );
+  }
+
+  // Editor checks for shared code still lower every body and validate
+  // bindings, JSON and native exports. The rest prints outputs only.
+  // Mount generation can itself diagnose errors, so keep the full path
+  // for views, widgets and platform programs.
+  if (currentCompile()?.diagnosticsOnly && !ctx.platform && !views.length && !widgets.length) {
+    return {
+      files: new Map(),
+      proxies: new Map(),
+      diagnostics: ctx.diagnostics,
+      warnings: ctx.warnings,
+    };
+  }
+
   const app = (body: cpp.Decl[]) => cpp.namespace("lucent_app", body);
   // Each type's definition and inline code in its header (type-headers.ts), in this order.
   const items = [
@@ -669,23 +708,6 @@ export function emitProgram(
         sequences: ctx.swiftSequences,
       }),
     );
-  // Native entry points, and the modules' initializer they share with the bindings: JSI-free.
-  const entries = ctx.guard(() => entriesOf(ctx, mods)) ?? [];
-  const launched = new Set(currentCompile()?.launch ?? []);
-  // For iOS (a shared program's code is iOS's too), the Swift API that calls them (decision 0116).
-  const swiftApi =
-    ctx.platform === "ios" || ctx.platform === undefined ? swiftExports(entries) : undefined;
-  for (const clash of swiftApi?.clashes ?? []) {
-    const m = lp.modules.find((x) => x.name === clash.modules.at(-1));
-    if (m)
-      ctx.warn(
-        m.sourceFile,
-        Codes.SwiftNameClash,
-        clash.modules.length > 1
-          ? `modules ${clash.modules.join(" and ")} would have the same Swift name, ${clash.name}: neither gets a Swift API`
-          : `module ${clash.modules[0]} would have the Swift name ${clash.name}, which Lucent's Swift API uses: it gets none`,
-      );
-  }
   if (swiftApi?.file) files.set(SWIFT_EXPORTS, swiftApi.file);
   files.set(ENTRIES_HEADER, entriesHeader(entries, swiftApi?.header));
   const moduleHeaders = lp.modules.length

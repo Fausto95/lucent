@@ -33,3 +33,23 @@ in a Release build ([docs/testing.md](../docs/testing.md)). Its results
 aren't published yet: [T153](../docs/tasks.md#t153) runs the comparison on
 the iOS simulator and the Android emulator in CI and publishes it with its
 method.
+
+## Paired incremental compilation
+
+Use two checkouts with dependencies installed from their lockfiles. From
+the candidate run these commands against the baseline directory.
+
+```sh
+node scripts/bench-session.ts ../before 20 /tmp/build-pair.json
+node scripts/bench-session.ts ../before 20 /tmp/editor-pair.json editor
+```
+
+Each variant has its own persistent worker. Both read one copy of the
+baseline corpus with the same unsaved function edits in the same order.
+Execution alternates AB/BA. Import time, file copying and comparison are
+outside the timer. The first call is separate. Compile mode compares the
+entire generated result except machine-specific disk lookup records.
+Editor mode compares the diagnostics returned by checkSources. It excludes
+tsserver and the UI. A mismatch fails the run. The report retains raw
+samples and reports p95 from 20 samples and p99 from 100. This supplements
+the CLI and plugin measurements in scripts/bench-build.ts.
