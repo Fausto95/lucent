@@ -184,6 +184,7 @@ let connected = false;
 // Where this runtime's request ids start, from the native host: an id
 // names the runtime that sent it (0 from a host that gives none).
 let requestBase = 0;
+let controlRequest;
 
 // Whichever path wins owns cleanup, including synchronous dispatch failures.
 function takeRequest(id) {
@@ -191,7 +192,8 @@ function takeRequest(id) {
   if (!request) return;
   pending.delete(id);
   request.mount.delete(id);
-  request.unfollow();
+  if (request.control) request.control(id, false);
+  if (request.unfollow) request.unfollow();
   return request;
 }
 
@@ -217,7 +219,9 @@ function connect(ReactNative) {
   if (!host || typeof host.__lucentViewRequests !== "function")
     throw nativeMismatch("answer view commands");
 
-  const base = host.__lucentViewRequests(settleRequest);
+  const base = host.__lucentViewRequests(settleRequest, (control) => {
+    controlRequest = control;
+  });
   requestBase = typeof base === "number" ? base : 0;
   connected = true;
 }
@@ -263,15 +267,23 @@ function commandsOf(config, host, mount, native, ReactNative) {
             const values = encoded(args);
             if (!host.current) throw unmounted();
             if (signal && signal.aborted) throw aborted(signal, where);
-            const id = requestBase + ++lastRequest;
-            const abort = () => {
-              if (takeRequest(id)) reject(aborted(signal, where));
-            };
-            const unfollow = () => signal && signal.removeEventListener("abort", abort);
-            pending.set(id, { resolve, reject, mount, unfollow });
+            const control = signal && controlRequest;
+            if (lastRequest >= 0x7fffffff)
+              throw new RangeError("Lucent view request ids exhausted");
+            const id = requestBase + ++lastRequest + (control ? 0x80000000 : 0);
+            if (control) control(id, true);
+            const entry = { resolve, reject, mount, unfollow: undefined, control };
+            pending.set(id, entry);
             mount.add(id);
             try {
-              if (signal) signal.addEventListener("abort", abort, { once: true });
+              if (signal) {
+                const abort = () => {
+                  if (takeRequest(id)) reject(aborted(signal, where));
+                };
+                entry.unfollow = () => signal.removeEventListener("abort", abort);
+                signal.addEventListener("abort", abort, { once: true });
+                if (!pending.has(id)) return;
+              }
               native[command.name](host.current, id, ...values);
             } catch (error) {
               takeRequest(id);

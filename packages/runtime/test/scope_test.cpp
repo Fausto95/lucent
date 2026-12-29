@@ -14,6 +14,7 @@
 #include <thread>
 #include <vector>
 
+#include "lucent/execution.h"
 #include "lucent/jserror.h"
 #include "lucent/scope.h"
 
@@ -1025,7 +1026,37 @@ static void concurrentDisposeRace() {
   CHECK(bad == 0);
 }
 
+static void viewRequests() {
+  auto host = Scope::create(1);
+  auto mount = Scope::create(0);
+  CHECK(beginViewRequest(1, mount) == mount);
+  int disposed = 0;
+  for (int i = 0; i < 1000; ++i) {
+    double id = 6442450945.0 + i;
+    reserveViewRequest(id, host);
+    if (i % 2) {
+      auto scope = beginViewRequest(id, mount);
+      CHECK(scope && scope != mount);
+      CHECK(!beginViewRequest(id, mount));
+      scope->onDispose([&] { ++disposed; });
+    }
+    endViewRequest(id);
+    endViewRequest(id);
+    CHECK(!beginViewRequest(id, mount));
+    CHECK(host->registrations() == 0);
+    CHECK(mount->registrations() == 0);
+  }
+  CHECK(disposed == 500);
+  reserveViewRequest(6442450945.0, host);
+  auto running = beginViewRequest(6442450945.0, mount);
+  running->onDispose([&] { ++disposed; });
+  host->dispose();
+  CHECK(disposed == 501);
+  CHECK(mount->registrations() == 0);
+}
+
 int main() {
+  viewRequests();
   identities();
   cleanupsRunInReverseOnce();
   registrationAfterDisposeRunsNow();

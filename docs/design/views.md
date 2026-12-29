@@ -642,10 +642,19 @@ promises aren't: setup stops its work with `onDispose`.
 ### The request channel
 
 The views runtime connects once, calling the Lucent TurboModule's
-`__lucentViewRequests(settle)` (`rn/LucentViewRequests.cpp`). It gets the base
+`__lucentViewRequests(settle, registerControl)` (`rn/LucentViewRequests.cpp`). It gets the base
 of its request ids, its runtime's id times 2³². So an id names the runtime that
 sent it, and two runtimes at once each get their own answers. React Native's
 command name is the command's, and a request's arguments are `[id, …args]`.
+
+When a signal is supplied and the host supports cancellation, JavaScript
+reserves the id before dispatch and sets bit 31 of its sequence. The native
+mount can start it only once. If the reservation has already gone, it skips
+the command. A child scope owns work registered synchronously by the command.
+Reply, abort, failed dispatch, unmount and runtime teardown end the reservation.
+On the main thread, disposal removes the pending answer and cancels owned
+operations. Calls without a signal use the mount scope. Older hosts ignore
+the registration callback and retain JavaScript-only cancellation.
 
 1. JavaScript sends the command with the next id, and keeps the promise pending
    for this mount.

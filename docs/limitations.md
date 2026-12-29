@@ -6,8 +6,10 @@ limitation here until a regression test demonstrates the fix.
 ## Views
 
 - Views are in preview. Their API may change.
-- Aborting a command request rejects the caller’s promise. Native work
-  already dispatched may still run.
+- Aborting a command request rejects the caller’s promise. The native
+  scope cancels work registered during the initial call. A vendor SDK
+  can continue work that has no cancellation hook. After an `await`, pass
+  a signal to cancel new operations.
 - An instance can't be an event's argument or a command's.
 - The check of an instance's members follows them through its class, the
   classes around it and the interfaces they implement. A use through

@@ -44,9 +44,23 @@ function mount(dir: string) {
       attach();
     },
   };
+  const reservations = new Set<number>();
   const native = {
     NativeComponentRegistry: { get: () => "Host" },
-    TurboModuleRegistry: { get: () => ({ __lucentViewRequests: () => 0 }) },
+    TurboModuleRegistry: {
+      get: () => ({
+        __lucentViewRequests: (
+          _: unknown,
+          register?: (control: (id: number, open: boolean) => void) => void,
+        ) => {
+          register?.((id, open) => {
+            if (open) reservations.add(id);
+            else if (!reservations.delete(id)) throw new Error("unknown reservation");
+          });
+          return 0;
+        },
+      }),
+    },
     codegenNativeCommands: () => ({
       read: (_: unknown, id: number, x: number) => {
         dispatches++;
@@ -95,6 +109,7 @@ function mount(dir: string) {
         }
       }
       const ms = performance.now() - start;
+      assert.equal(reservations.size, 0);
       assert.equal(dispatches - startCount, batch);
       assert.equal(sum, abort ? batch : (batch * (batch - 1)) / 2);
       return ms;
@@ -108,7 +123,7 @@ const manifest = hostManifest(
   {
     cwd: root,
     notes: [
-      "JS proxy only, mock host. Each sample times 1000 sequential requests, including promise settlement.",
+      "JS proxy only, mock host with an optional cancellation registry. Each sample times 1000 sequential requests, including promise settlement.",
       "Alternating order, five unreported warmups per operation.",
       `baseline ${JSON.stringify(before.git)}`,
     ],
