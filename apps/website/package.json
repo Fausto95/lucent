@@ -23,16 +23,16 @@
     "github-slugger": "^2.0.0",
     "oxfmt": "0.72.0",
     "prism-react-renderer": "^2.4.1",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "rehype-expressive-code": "0.44.2"
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "rehype-expressive-code": "0.44.4"
   },
   "devDependencies": {
     "@docusaurus/module-type-aliases": "3.10.2",
     "@docusaurus/tsconfig": "3.10.2",
     "@docusaurus/types": "3.10.2",
     "@types/mdast": "^4.0.4",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "mdast-util-directive": "^3.1.1",
     "mdast-util-mdx": "^3.0.0",
